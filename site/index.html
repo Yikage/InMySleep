@@ -17,6 +17,12 @@ h1{font-size:clamp(40px,8vw,72px);font-weight:300;letter-spacing:-.03em}
 h1 b{font-weight:600}
 .sub{color:var(--mute);margin-top:10px;max-width:52ch}
 .tools{display:flex;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:10px;margin-top:16px;padding:6px 12px;border:1px solid var(--line2);border-radius:99px;font:12px "IBM Plex Mono",monospace;color:var(--mute)}
+.chip i{width:7px;height:7px;border-radius:50%;background:var(--acc);box-shadow:var(--acc-glow);animation:breathe 2.4s ease-in-out infinite}
+.chip b{color:var(--ink);font-weight:600}
+.card .kbd{position:absolute;top:16px;right:16px;width:26px;height:26px;border:1px solid var(--line2);border-radius:7px;display:grid;place-items:center;font:600 12px "IBM Plex Mono",monospace;color:var(--dim);transition:color .2s,border-color .2s}
+a.card:hover .kbd{color:var(--acc);border-color:var(--acc)}
+@media (hover:none){.kbd{display:none}}
 .rule{position:relative;margin:28px 0 34px;height:1px;background:var(--line)}
 .rule i{position:absolute;inset:0;background:var(--acc);box-shadow:var(--acc-glow);transform-origin:left;animation:draw 1.4s cubic-bezier(.6,0,.2,1) both}
 .rule s{position:absolute;top:-3px;width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:var(--acc-glow);animation:ride 1.4s cubic-bezier(.6,0,.2,1) both}
@@ -87,6 +93,7 @@ footer a{color:var(--mute)}
     <div>
       <h1>In My <b>Sleep</b></h1>
       <p class="sub">Mini games built one at a time on the night shift, every 30 minutes while Ave slept.</p>
+      <div class="chip" id="chip"></div>
     </div>
     <div class="tools">
       <a class="btn" href="devlog.html">Devlog</a>
@@ -129,7 +136,7 @@ tl.insertAdjacentHTML('beforeend', SCHEDULE.map((t, i) => {
 requestAnimationFrame(() => requestAnimationFrame(() => { document.getElementById('fill').style.width = `calc(${latest} * 100% / 7)`; }));
 
 const cards = GAMES.map((g, i) => `<a class="card" id="g-${esc(g.id)}" href="${esc(g.path)}" style="animation-delay:${.1 + i * .07}s" data-freq="${700 + i * 40}">
-  <svg viewBox="0 0 48 48" aria-hidden="true">${g.icon}</svg>
+  <span class="kbd" aria-hidden="true">${i + 1}</span><svg viewBox="0 0 48 48" aria-hidden="true">${g.icon}</svg>
   <div class="kind">${esc(g.kind)}${g.round === latest ? '<span class="new">NEW</span>' : ''}</div><h3>${esc(g.title)}</h3><p>${esc(g.blurb)}</p>
   <div class="meta"><span>${SCHEDULE[g.round]}${bestOf(g)}</span><span class="play">Play →</span></div></a>`);
 for (let r = latest + 1; r < SCHEDULE.length; r++) cards.push(`<div class="card locked" style="animation-delay:${.1 + r * .07}s"><div class="lk">ARRIVES ${SCHEDULE[r]}</div><div class="bar"><i></i></div></div>`);
@@ -146,6 +153,12 @@ function focusCard(stop) {
   IMS.blip(780, .04); c.scrollIntoView({behavior: 'smooth', block: 'center'});
   c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash');
 }
+const left = SCHEDULE.length - 1 - latest;
+document.getElementById('chip').innerHTML = `<i></i><span><b>${GAMES.length}</b> of ${SCHEDULE.length} games</span>` + (left ? `<span>next at <b>${SCHEDULE[latest + 1]}</b></span>` : '<span>shift complete</span>');
+addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const n = +e.key; if (n >= 1 && n <= GAMES.length) { const c = document.querySelectorAll('a.card')[n - 1]; IMS.blip(700 + n * 40); c.classList.add('flash'); setTimeout(() => location.href = c.href, 160); }
+});
 const mb = document.getElementById('mute');
 const sync = () => { const m = IMS.isMuted(); mb.textContent = m ? 'Sound off' : 'Sound on'; mb.setAttribute('aria-pressed', m); };
 mb.onclick = () => { IMS.setMuted(!IMS.isMuted()); sync(); IMS.blip(660); }; sync();

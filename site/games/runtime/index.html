@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>RUNTIME</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../common/theme.css">
+<style>
+html,body{height:100%;overflow:hidden}
+body{touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{position:fixed;top:max(14px,env(safe-area-inset-top));right:14px;left:140px;display:flex;justify-content:flex-end;gap:18px;pointer-events:none;font:11px "IBM Plex Mono",monospace;color:var(--mute);text-align:right}
+.hud b{display:block;font:600 22px "IBM Plex Mono",monospace;color:var(--ink)}
+.ctl{position:fixed;left:0;right:0;bottom:max(18px,env(safe-area-inset-bottom));display:none;justify-content:space-between;padding:0 18px;pointer-events:none}
+.ctl .btn{pointer-events:auto;width:120px;min-height:64px;border-radius:16px;background:rgba(20,20,24,.7);font-size:16px}
+@media (pointer:coarse){.ctl{display:flex}}
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(9,9,11,.55);backdrop-filter:blur(2px);z-index:20;padding:20px}
+.ov[hidden]{display:none}
+.box{background:var(--panel);border:1px solid var(--line2);border-radius:18px;padding:26px;max-width:400px;width:100%;text-align:center;animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{transform:scale(.92);opacity:0}}
+.box h1{font:600 40px "IBM Plex Mono",monospace;letter-spacing:.03em}
+.box h1 span{color:var(--acc);text-shadow:var(--acc-glow)}
+.box p{color:var(--mute);margin:10px 0 16px}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;text-align:left;font-size:14px;color:var(--mute);margin:0 auto 18px;max-width:260px}
+.keys b{font:600 12px "IBM Plex Mono",monospace;color:var(--ink);border:1px solid var(--line2);border-radius:6px;padding:2px 8px;text-align:center}
+.res{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 18px}
+.res div{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:8px;font:11px "IBM Plex Mono",monospace;color:var(--mute)}
+.res b{display:block;font:600 20px "IBM Plex Mono",monospace;color:var(--ink)}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<a class="btn back" href="../../index.html" data-freq="440">← Games</a>
+<div class="hud"><div>BITS<b id="bt">0</b></div><div>DIST<b id="ds">0</b></div><div>BEST<b id="bs">0</b></div></div>
+<div class="ctl"><button class="btn" id="bSlide">Slide</button><button class="btn" id="bJump">Jump</button></div>
+<div class="ov" id="ov"><div class="box" id="box">
+  <h1>RUN<span>T</span>IME</h1>
+  <p>Unit B1T has escaped the server room. Keep it running along the data line for as long as you can.</p>
+  <div class="keys"><b>Space / ↑</b><span>Jump. Jump again in the air.</span><b>↓ / S</b><span>Slide under drones</span><b>Hold jump</b><span>Jump higher</span></div>
+  <button class="btn hot" id="go">Run</button>
+</div></div>
+<script src="../../common/ui.js"></script>
+<script>
+{
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+const ACC = getComputedStyle(document.documentElement).getPropertyValue('--acc').trim() || '#ff2e43';
+let W, H, dpr, sc, VW, VH, GY;
+const bot = {x: 140, y: 0, vy: 0, air: false, jumps: 0, slide: 0, squash: 1, leg: 0, blink: 0};
+function fit() {
+  dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  sc = Math.min(H / 520, W / (W < H ? 560 : 760)); VW = W / sc; VH = H / sc; GY = Math.min(VH - 90, VH * .5 + 140); bot.x = Math.min(140, VW * .15);
+  makeCity();
+}
+// parallax skyline, generated once per size
+let city = [];
+function makeCity() {
+  city = [0, 1].map(layer => {
+    const bs = []; let x = 0;
+    while (x < VW + 400) {
+      const w = 40 + Math.random() * (layer ? 70 : 110), h = (layer ? 60 : 120) + Math.random() * (layer ? 120 : 220);
+      const win = []; for (let i = 0; i < 6; i++) if (Math.random() < .5) win.push({x: 6 + Math.random() * (w - 14), y: 10 + Math.random() * (h - 20), r: Math.random() < .12});
+      bs.push({x, w, h, win, ant: Math.random() < .25}); x += w + 4 + Math.random() * 18;
+    }
+    return {bs, len: x, speed: layer ? .45 : .18, col: layer ? '#141419' : '#0f0f13'};
+  });
+}
+addEventListener('resize', fit); fit();
+document.getElementById('bs').textContent = IMS.best('runtime');
+
+// --- state
+let state = 'menu', speed, dist, bits, t, obs, pick, parts, spawnAt, shake, held, holdT;
+function reset() {
+  speed = 380; dist = 0; bits = 0; t = 0; obs = []; pick = []; parts = []; spawnAt = 500; shake = 0; held = false; holdT = 0;
+  Object.assign(bot, {y: GY, vy: 0, air: false, jumps: 0, slide: 0, squash: 1, leg: 0});
+}
+reset();
+function start() { reset(); state = 'run'; document.getElementById('ov').hidden = true; last = performance.now(); }
+function jump() {
+  if (state !== 'run') { if (state !== 'dying') start(); return; }
+  if (bot.jumps >= 2) return;
+  bot.vy = bot.jumps ? -760 : -820; bot.jumps++; bot.air = true; bot.slide = 0; bot.squash = .7; held = true; holdT = 0;
+  IMS.blip(bot.jumps === 1 ? 560 : 760, .05, 'square', .03);
+  if (bot.jumps === 2) for (let i = 0; i < 8; i++) parts.push({x: bot.x, y: bot.y, vx: (Math.random() - .5) * 200, vy: 80 + Math.random() * 120, life: .5, col: ACC});
+}
+function slide() {
+  if (state !== 'run') return;
+  if (bot.air) { bot.vy = Math.max(bot.vy, 900); } // fast-fall
+  bot.slide = .55; IMS.blip(330, .05, 'triangle', .04);
+}
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase(); if (e.repeat) return;
+  if (k === ' ' || k === 'arrowup' || k === 'w') { e.preventDefault(); jump(); }
+  else if (k === 'arrowdown' || k === 's') { e.preventDefault(); slide(); }
+});
+addEventListener('keyup', e => { const k = e.key.toLowerCase(); if (k === ' ' || k === 'arrowup' || k === 'w') held = false; });
+let sw = null;
+cv.addEventListener('pointerdown', e => { sw = {x: e.clientX, y: e.clientY, t: performance.now(), done: false}; });
+cv.addEventListener('pointermove', e => { if (sw && !sw.done && e.clientY - sw.y > 40) { sw.done = true; slide(); } });
+addEventListener('pointerup', () => { if (sw && !sw.done) jump(); held = false; sw = null; });
+const bj = document.getElementById('bJump'), bsl = document.getElementById('bSlide');
+bj.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); jump(); });
+bj.addEventListener('pointerup', () => held = false);
+bsl.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); slide(); });
+document.getElementById('go').onclick = start;
+document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'run') die(); });
+
+function spawn() {
+  const r = Math.random(), x = VW + 60, lvl = Math.min(1, t / 80);
+  if (r < .5 - lvl * .1) obs.push({k: 'wall', x, w: 26 + Math.random() * 20, h: 30 + Math.random() * (24 + 22 * lvl)});
+  else if (r < .78) obs.push({k: 'drone', x, w: 46, h: 22, y: GY - 36, ph: Math.random() * 6});
+  else { obs.push({k: 'wall', x, w: 28, h: 40}); obs.push({k: 'wall', x: x + 28 + speed * .78, w: 28, h: 52, pair: 1}); }
+  // a little arc of bits over or after it
+  const n = 5, bx = x + (Math.random() < .5 ? -10 : 180);
+  for (let i = 0; i < n; i++) pick.push({x: bx + i * 30, y: GY - 70 - Math.sin(i / (n - 1) * Math.PI) * 70, got: false});
+  const gapT = Math.max(.55, 1.25 - lvl * .55) + Math.random() * .5;
+  spawnAt = dist + speed * gapT;
+}
+function hitbox() { const h = bot.slide > 0 && !bot.air ? 22 : 44; return {x: bot.x - 15, y: bot.y - h, w: 30, h}; }
+const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+function die() {
+  state = 'dying'; shake = 1; IMS.blip(140, .3, 'sawtooth', .06);
+  for (let i = 0; i < 40; i++) parts.push({x: bot.x, y: bot.y - 20, vx: (Math.random() - .5) * 600, vy: -Math.random() * 500, life: 1, col: i % 3 ? '#c9c9d0' : ACC, grav: 1});
+  const score = Math.floor(dist / 10) + bits * 10, best = Math.max(IMS.best('runtime'), score); IMS.best('runtime', score);
+  document.getElementById('bs').textContent = best;
+  setTimeout(() => {
+    state = 'over';
+    document.getElementById('box').innerHTML = `<h1>${score >= best && score > 0 ? 'NEW BEST' : 'CRASHED'}</h1><p>B1T ran ${Math.floor(dist / 10)} m and grabbed ${bits} bits.</p>
+      <div class="res"><div>SCORE<b>${score}</b></div><div>DIST<b>${Math.floor(dist / 10)}</b></div><div>BITS<b>${bits}</b></div></div><button class="btn hot" id="go">Run again</button>`;
+    document.getElementById('go').onclick = start; document.getElementById('ov').hidden = false;
+  }, 900);
+}
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.033, (now - last) / 1000); last = now;
+  if (state === 'run') update(dt);
+  draw(dt, now); requestAnimationFrame(frame);
+}
+function update(dt) {
+  t += dt; speed = Math.min(780, 380 + t * 6.5); const dx = speed * dt; dist += dx;
+  // physics: lighter gravity while holding jump on the way up
+  if (held && bot.vy < 0 && holdT < .2) { holdT += dt; bot.vy += 1500 * dt; } else bot.vy += 2900 * dt;
+  bot.y += bot.vy * dt;
+  if (bot.y >= GY) {
+    if (bot.air && bot.vy > 300) { bot.squash = 1.35; for (let i = 0; i < 6; i++) parts.push({x: bot.x - 10 + Math.random() * 20, y: GY, vx: -speed * .3 - Math.random() * 80, vy: -Math.random() * 80, life: .4, col: '#55555e'}); }
+    bot.y = GY; bot.vy = 0; bot.air = false; bot.jumps = 0;
+  }
+  bot.slide = Math.max(0, bot.slide - dt); bot.squash += (1 - bot.squash) * Math.min(1, dt * 12); bot.leg += dt * speed / 22;
+  if (dist >= spawnAt) spawn();
+  const hb = hitbox();
+  for (const o of obs) {
+    o.x -= dx; if (o.ph != null) o.ph += dt * 6;
+    const box = o.k === 'wall' ? {x: o.x + 3, y: GY - o.h + 3, w: o.w - 6, h: o.h - 3} : {x: o.x + 4, y: o.y - o.h / 2 + Math.sin(o.ph) * 3, w: o.w - 8, h: o.h - 4};
+    if (overlap(hb, box)) return die();
+  }
+  for (const p of pick) {
+    p.x -= dx;
+    if (!p.got && Math.abs(p.x - bot.x) < 22 && Math.abs(p.y - (bot.y - 22)) < 34) { p.got = true; bits++; IMS.blip(1100 + (bits % 5) * 90, .04, 'sine', .05); parts.push({x: p.x, y: p.y, ring: 1, life: .35, col: ACC}); }
+  }
+  obs = obs.filter(o => o.x > -120); pick = pick.filter(p => p.x > -40 && !p.got);
+  document.getElementById('ds').textContent = Math.floor(dist / 10); document.getElementById('bt').textContent = bits;
+}
+function drawBot(now) {
+  const s = bot.slide > 0 && !bot.air, sq = s ? 1 : bot.squash;
+  const k = Math.sqrt(sq), bw = (s ? 40 : 30) * k, bh = (s ? 20 : 34) / k;
+  const x = bot.x, y = bot.y;
+  g.save(); g.translate(x, y);
+  if (state === 'dying' || state === 'over') { g.restore(); return; }
+  // legs
+  if (!s) {
+    const sw = bot.air ? .5 : Math.sin(bot.leg), sw2 = bot.air ? -.3 : Math.sin(bot.leg + Math.PI);
+    g.strokeStyle = '#6e6e78'; g.lineWidth = 5; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(-6, -10); g.lineTo(-6 + sw * 8, -1); g.moveTo(6, -10); g.lineTo(6 + sw2 * 8, -1); g.stroke();
+  }
+  const by = -(s ? 4 : 10) - bh;
+  // body with flat shading
+  g.fillStyle = '#c9c9d0'; rr(-bw / 2, by, bw, bh, 7); g.fill();
+  g.fillStyle = '#a6a6ae'; rr(-bw / 2, by + bh * .62, bw, bh * .38, 6); g.fill();
+  // visor and glowing eye
+  g.fillStyle = '#16161b'; rr(-bw / 2 + 5, by + 6, bw - 10, Math.min(13, bh * .42), 4); g.fill();
+  bot.blink -= 1 / 60; const blink = Math.sin(now / 1700) > .985;
+  g.fillStyle = ACC; g.shadowColor = ACC; g.shadowBlur = 12;
+  const ex = bw / 2 - 12, ey = by + 6 + Math.min(13, bh * .42) / 2;
+  if (blink) g.fillRect(ex - 4, ey - 1, 8, 2); else { g.beginPath(); g.arc(ex, ey, 3.4, 0, 6.283); g.fill(); }
+  g.shadowBlur = 0;
+  // antenna with blinking tip
+  g.strokeStyle = '#8b8b96'; g.lineWidth = 2; const wob = bot.air ? -3 : Math.sin(bot.leg) * 1.5;
+  g.beginPath(); g.moveTo(-bw / 2 + 8, by); g.lineTo(-bw / 2 + 4 + wob, by - 11); g.stroke();
+  g.fillStyle = (now / 400 | 0) % 2 ? ACC : '#5a1a22'; g.shadowColor = ACC; g.shadowBlur = (now / 400 | 0) % 2 ? 10 : 0;
+  g.beginPath(); g.arc(-bw / 2 + 4 + wob, by - 12, 2.6, 0, 6.283); g.fill(); g.shadowBlur = 0;
+  g.restore();
+}
+function rr(x, y, w, h, r) { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function draw(dt, now) {
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#09090b'; g.fillRect(0, 0, W, H);
+  g.setTransform(dpr * sc, 0, 0, dpr * sc, 0, 0);
+  if (shake > 0) { g.translate((Math.random() - .5) * 12 * shake, (Math.random() - .5) * 12 * shake); shake = Math.max(0, shake - dt * 2.5); }
+  // sky: a big thin red ring, like a moon drawn in light
+  const mx = VW * .72, my = GY - 300;
+  g.strokeStyle = ACC; g.shadowColor = ACC; g.shadowBlur = 20; g.lineWidth = 1.5; g.globalAlpha = .55;
+  g.beginPath(); g.arc(mx, my, 80, 0, 6.283); g.stroke(); g.globalAlpha = .15; g.beginPath(); g.arc(mx, my, 96, 0, 6.283); g.stroke();
+  g.globalAlpha = 1; g.shadowBlur = 0;
+  // skyline layers
+  for (const L of city) {
+    const off = (dist * L.speed) % L.len;
+    for (let rep = 0; rep < 2; rep++) for (const b of L.bs) {
+      const x = b.x - off + rep * L.len; if (x > VW || x + b.w < 0) continue;
+      g.fillStyle = L.col; g.fillRect(x, GY - b.h, b.w, b.h);
+      for (const w of b.win) { g.fillStyle = w.r ? 'rgba(255,46,67,.55)' : 'rgba(255,255,255,.06)'; g.fillRect(x + w.x, GY - b.h + w.y, 4, 3); }
+      if (b.ant) { g.fillStyle = L.col; g.fillRect(x + b.w / 2 - 1, GY - b.h - 18, 2, 18); g.fillStyle = (now / 700 + b.x | 0) % 2 ? ACC : '#3a1218'; g.fillRect(x + b.w / 2 - 2, GY - b.h - 21, 4, 4); }
+    }
+  }
+  // ground: emissive data line and scrolling grid below it
+  g.fillStyle = '#0c0c0f'; g.fillRect(0, GY, VW, VH - GY + 20);
+  g.strokeStyle = 'rgba(255,255,255,.05)'; g.lineWidth = 1; g.beginPath();
+  const gs = 60, go = dist % gs;
+  for (let x = -go; x < VW + gs; x += gs) { g.moveTo(x, GY); g.lineTo(x - (x - VW / 2) * .6, VH + 20); }
+  for (let k = 1; k < 8; k++) { const y = GY + k * k * 6; if (y > VH) break; g.moveTo(0, y); g.lineTo(VW, y); }
+  g.stroke();
+  g.strokeStyle = ACC; g.shadowColor = ACC; g.shadowBlur = 14; g.lineWidth = 2; g.beginPath(); g.moveTo(0, GY); g.lineTo(VW, GY); g.stroke(); g.shadowBlur = 0;
+  // pickups
+  for (const p of pick) {
+    g.save(); g.translate(p.x, p.y); g.rotate(now / 300 + p.x * .02);
+    g.strokeStyle = ACC; g.shadowColor = ACC; g.shadowBlur = 8; g.lineWidth = 2; g.strokeRect(-5, -5, 10, 10); g.restore();
+  }
+  g.shadowBlur = 0;
+  // obstacles
+  for (const o of obs) {
+    if (o.k === 'wall') {
+      g.fillStyle = '#18181d'; g.fillRect(o.x, GY - o.h, o.w, o.h);
+      g.fillStyle = '#222229'; g.fillRect(o.x, GY - o.h, o.w * .35, o.h);
+      g.strokeStyle = ACC; g.shadowColor = ACC; g.shadowBlur = 10; g.lineWidth = 2; g.strokeRect(o.x + 1, GY - o.h + 1, o.w - 2, o.h - 1);
+      g.shadowBlur = 0; g.fillStyle = 'rgba(255,46,67,.5)';
+      for (let y = GY - o.h + 8; y < GY - 4; y += 10) g.fillRect(o.x + 6, y, o.w - 12, 2);
+    } else {
+      const y = o.y + Math.sin(o.ph) * 3;
+      g.fillStyle = '#2b2b33'; rr(o.x, y - o.h / 2, o.w, o.h, 8); g.fill();
+      g.fillStyle = '#3a3a44'; rr(o.x, y - o.h / 2, o.w, o.h * .45, 8); g.fill();
+      g.strokeStyle = '#55555e'; g.lineWidth = 2; const sp = Math.sin(o.ph * 5) * 10;
+      g.beginPath(); g.moveTo(o.x - 4, y - o.h / 2 - 3); g.lineTo(o.x + 14 + sp * .3, y - o.h / 2 - 3); g.moveTo(o.x + o.w + 4, y - o.h / 2 - 3); g.lineTo(o.x + o.w - 14 - sp * .3, y - o.h / 2 - 3); g.stroke();
+      g.fillStyle = ACC; g.shadowColor = ACC; g.shadowBlur = 12; g.beginPath(); g.arc(o.x + 12, y + 2, 4, 0, 6.283); g.fill(); g.shadowBlur = 0;
+      // scan beam
+      g.fillStyle = 'rgba(255,46,67,.08)'; g.beginPath(); g.moveTo(o.x + 8, y + 6); g.lineTo(o.x - 10, GY); g.lineTo(o.x + 34, GY); g.lineTo(o.x + 16, y + 6); g.fill();
+    }
+  }
+  drawBot(now);
+  // particles
+  parts = parts.filter(p => (p.life -= dt) > 0);
+  for (const p of parts) {
+    if (p.ring) { g.globalAlpha = p.life / .35; g.strokeStyle = p.col; g.lineWidth = 2; g.beginPath(); g.arc(p.x, p.y, 6 + (1 - p.life / .35) * 14, 0, 6.283); g.stroke(); p.x -= (state === 'run' ? speed : 0) * dt; continue; }
+    p.vy += (p.grav ? 1400 : 300) * dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.y > GY) { p.y = GY; p.vy *= -.4; }
+    g.globalAlpha = Math.min(1, p.life * 2); g.fillStyle = p.col; g.fillRect(p.x - 2, p.y - 2, 4, 4);
+  }
+  g.globalAlpha = 1;
+  // attract mode: bot idles on the line before the first run
+  if (state === 'menu') { bot.leg += dt * 8; }
+}
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

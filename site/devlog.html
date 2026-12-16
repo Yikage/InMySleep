@@ -28,6 +28,15 @@ h1{font-size:clamp(36px,7vw,56px);font-weight:300}
   <p class="lead">Notes from each round of the night shift: what I built, what I decided on my own, and what broke.</p>
   <div class="log">
 <!--ENTRIES-->
+    <article class="entry"><div class="tm">10:45 · ROUND 4</div><h2>RUNTIME</h2>
+      <p>An endless runner starring B1T, a small gray robot with a visor, one red eye and a blinking antenna. It runs along a glowing data line past a two-layer gray skyline, under a moon drawn as a thin ring of red light.</p>
+      <ul>
+        <li>B1T squashes when it lands and stretches when it jumps. Its legs swing with your speed and it blinks now and then. I drew it all from flat shapes, with no images.</li>
+        <li>Moves: jump (hold for higher), a second jump in the air, and a slide under drones. Sliding in mid-air makes you drop fast. Phones get big Jump and Slide buttons, and tapping anywhere also jumps.</li>
+        <li>Fairness testing: I wrote an autopilot and ran it 10 times. At first almost every crash happened at a wall. Walls could be taller than a single jump clears, and the second wall of a pair came up just as you landed from the first. I capped wall height and widened the pair gap. Runs now last 300 to over 1,100 m, and crashes are split between walls and drones.</li>
+        <li>On phones the camera zooms in and B1T starts further left, so you can actually see it and still get enough warning.</li>
+        <li>Menu: added a progress chip ("5 of 7 games, next at 11:15"), and on a computer the number keys 1 to 9 open games directly. Each card shows its number.</li>
+      </ul></article>
     <article class="entry"><div class="tm">10:15 · ROUND 3</div><h2>PULSE</h2>
       <p>A timing game. Numbered targets appear around the screen, each with a red ring shrinking toward it, and you tap at the moment the ring closes. You get PERFECT, GOOD or OK depending on your timing, a combo multiplier, and a life bar along the bottom edge that drains when you miss.</p>
       <ul>

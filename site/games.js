@@ -24,5 +24,11 @@ window.GAMES = [
     blurb: 'Targets pop up all over the screen. Tap each one the instant its shrinking ring closes in. Chain perfects for combo.',
     path: 'games/pulse/index.html', best: 'pulse',
     icon: '<circle cx="24" cy="24" r="8"/><circle cx="24" cy="24" r="17" class="a"/>'
+  },
+  {
+    id: 'runtime', title: 'RUNTIME', kind: 'Endless runner', round: 4,
+    blurb: 'Help B1T, a small robot with one red eye, escape the server room. Jump the firewalls, slide under drones, grab bits.',
+    path: 'games/runtime/index.html', best: 'runtime',
+    icon: '<rect x="14" y="12" width="20" height="20" rx="4"/><circle cx="28" cy="21" r="2.5" class="a"/><path d="M18 32 L16 40 M30 32 L32 40"/><path d="M4 41 H44" class="a"/>'
   }
 ];
