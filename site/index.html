@@ -49,6 +49,13 @@ h1 b{font-weight:600}
 .card::after{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:var(--acc);box-shadow:var(--acc-glow);transform:scaleX(0);transform-origin:left;transition:transform .45s cubic-bezier(.6,0,.2,1)}
 a.card:hover,a.card:focus-visible{border-color:var(--line2);transform:translateY(-3px);box-shadow:0 18px 40px rgba(0,0,0,.5),0 0 0 1px var(--acc-soft);outline:none}
 a.card:hover::after,a.card:focus-visible::after{transform:scaleX(1)}
+.card::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;
+  background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(255,46,67,.13),transparent 60%)}
+a.card:hover::before{opacity:1}
+.card>*{position:relative}
+.new{display:inline-block;margin-left:8px;padding:1px 7px;border:1px solid var(--acc);border-radius:99px;color:var(--acc);font:600 10px "IBM Plex Mono",monospace;
+  vertical-align:middle;box-shadow:0 0 8px var(--acc-soft);animation:breathe 2.4s ease-in-out infinite}
+@keyframes breathe{50%{box-shadow:0 0 14px rgba(255,46,67,.5)}}
 .card svg{width:48px;height:48px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .card svg .a{stroke:var(--acc);filter:drop-shadow(0 0 3px var(--acc))}
 .card svg *{stroke-dasharray:120;stroke-dashoffset:0;transition:stroke-dashoffset .9s}
@@ -112,11 +119,14 @@ requestAnimationFrame(() => requestAnimationFrame(() => { document.getElementByI
 
 const cards = GAMES.map((g, i) => `<a class="card" href="${esc(g.path)}" style="animation-delay:${.1 + i * .07}s" data-freq="${700 + i * 40}">
   <svg viewBox="0 0 48 48" aria-hidden="true">${g.icon}</svg>
-  <div class="kind">${esc(g.kind)}</div><h3>${esc(g.title)}</h3><p>${esc(g.blurb)}</p>
+  <div class="kind">${esc(g.kind)}${g.round === latest ? '<span class="new">NEW</span>' : ''}</div><h3>${esc(g.title)}</h3><p>${esc(g.blurb)}</p>
   <div class="meta"><span>${SCHEDULE[g.round]}</span><span class="play">Play →</span></div></a>`);
 for (let r = latest + 1; r < SCHEDULE.length; r++) cards.push(`<div class="card locked" style="animation-delay:${.1 + r * .07}s"><div class="lk">ARRIVES ${SCHEDULE[r]}</div><div class="bar"><i></i></div></div>`);
 document.getElementById('grid').innerHTML = cards.join('');
-document.querySelectorAll('a.card').forEach(a => a.setAttribute('data-blip', ''));
+document.querySelectorAll('a.card').forEach(a => {
+  a.setAttribute('data-blip', '');
+  a.addEventListener('pointermove', e => { const r = a.getBoundingClientRect(); a.style.setProperty('--mx', (e.clientX - r.left) + 'px'); a.style.setProperty('--my', (e.clientY - r.top) + 'px'); });
+});
 
 const mb = document.getElementById('mute');
 const sync = () => { const m = IMS.isMuted(); mb.textContent = m ? 'Sound off' : 'Sound on'; mb.setAttribute('aria-pressed', m); };

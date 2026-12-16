@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>0x800</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../common/theme.css">
+<style>
+html,body{height:100%}
+body{display:flex;flex-direction:column;align-items:center;overflow:hidden;touch-action:none;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.col{width:min(100% - 24px,480px);padding-top:66px}
+.hud{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.t{font:600 34px "IBM Plex Mono",monospace;letter-spacing:-.02em}
+.t span{color:var(--acc);text-shadow:var(--acc-glow)}
+.stats{display:flex;gap:8px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 12px;min-width:76px;text-align:right;font:11px "IBM Plex Mono",monospace;color:var(--mute)}
+.stat b{display:block;font:600 20px "IBM Plex Mono",monospace;color:var(--ink);position:relative}
+.gain{position:absolute;right:0;top:0;color:var(--acc);font-size:15px;animation:up .7s ease-out forwards;pointer-events:none}
+@keyframes up{to{transform:translateY(-22px);opacity:0}}
+.sub{color:var(--mute);font-size:14px;margin:8px 0 14px}
+.row{display:flex;gap:8px;margin-bottom:14px}
+.row .btn{flex:1}
+#board{position:relative;width:100%;aspect-ratio:1;border-radius:16px;background:var(--bg2);box-shadow:0 0 0 1px var(--line),0 24px 60px rgba(0,0,0,.6)}
+.slot{position:absolute;border-radius:10px;background:#141418;box-shadow:inset 0 0 0 1px #1f1f26}
+.tile{position:absolute;left:0;top:0;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  transition:transform .11s ease-in-out;will-change:transform;border:1px solid var(--line2);background:var(--panel2)}
+.tile .h{font:600 var(--fs,30px) "IBM Plex Mono",monospace;letter-spacing:-.03em;line-height:1}
+.tile .h small{font-size:.5em;color:var(--mute);margin-right:1px}
+.tile .d{font:11px "IBM Plex Mono",monospace;color:var(--mute);margin-top:4px}
+.tile .bits{display:flex;gap:var(--bgap,3px);margin-top:6px}
+.tile .bits i{width:var(--bd,5px);height:var(--bd,5px);border-radius:50%;background:#2a2a32}
+.tile.max .bits i{background:rgba(0,0,0,.25)}.tile.max .bits i.on{background:#fff;box-shadow:0 0 5px #fff}
+.tile .bits i.on{background:var(--acc);box-shadow:0 0 4px var(--acc)}
+.tile.new .in{animation:spawn .18s ease-out}
+.tile.pop .in{animation:pop .2s ease-out}
+.tile .in{display:flex;flex-direction:column;align-items:center}
+@keyframes spawn{from{transform:scale(.2);opacity:0}}
+@keyframes pop{50%{transform:scale(1.14)}}
+.ov{position:absolute;inset:0;border-radius:16px;background:rgba(9,9,11,.82);backdrop-filter:blur(3px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;z-index:9;animation:fade .3s}
+.ov[hidden]{display:none}
+.ov h2{font:600 34px "IBM Plex Mono",monospace}
+.ov p{margin:0 0 6px;color:var(--mute)}
+.ov .btns{display:flex;gap:8px}
+@keyframes fade{from{opacity:0}}
+.hint{color:var(--dim);font-size:13px;margin-top:14px;text-align:center}
+</style>
+</head>
+<body>
+<a class="btn back" href="../../index.html" data-freq="440">← Games</a>
+<div class="col">
+  <div class="hud">
+    <div class="t">0x<span>800</span></div>
+    <div class="stats"><div class="stat">SCORE<b id="score">0</b></div><div class="stat">BEST<b id="best">0</b></div></div>
+  </div>
+  <p class="sub">Slide to merge matching tiles. Values are in hex: reach 0x800, which is 2048.</p>
+  <div class="row"><button class="btn" id="undo">Undo</button><button class="btn" id="new">New game</button></div>
+  <div id="board"><div class="ov" id="ov" hidden><h2 id="ovT"></h2><p id="ovP"></p><div class="btns" id="ovB"></div></div></div>
+  <p class="hint">Swipe, or use arrows / WASD. Z undoes one move.</p>
+</div>
+<script src="../../common/ui.js"></script>
+<script>
+{
+const board = document.getElementById('board'), ov = document.getElementById('ov');
+const N = 4; let gap = 10, size = 100;
+let tiles = [], nextId = 1, score = 0, history = null, busy = false, won = false, keepGoing = false;
+const els = new Map();
+document.getElementById('best').textContent = IMS.best('0x800');
+
+function layout() {
+  const W = board.clientWidth; gap = Math.max(6, Math.round(W * .025)); size = (W - gap * (N + 1)) / N;
+  board.querySelectorAll('.slot').forEach(s => s.remove());
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    const s = document.createElement('div'); s.className = 'slot';
+    Object.assign(s.style, {width: size + 'px', height: size + 'px', left: (gap + c * (size + gap)) + 'px', top: (gap + r * (size + gap)) + 'px'});
+    board.insertBefore(s, ov);
+  }
+  els.forEach((el, id) => { const t = tiles.find(x => x.id === id); if (t) place(el, t); });
+}
+const pos = t => `translate(${gap + t.c * (size + gap)}px,${gap + t.r * (size + gap)}px)`;
+function place(el, t) { el.style.width = el.style.height = size + 'px'; el.style.transform = pos(t); }
+function look(el, v) {
+  const lv = Math.log2(v), k = Math.min(1, (lv - 1) / 10);
+  const hex = v.toString(16).toUpperCase();
+  el.style.setProperty('--fs', (hex.length > 2 ? size * .26 : size * .32) + 'px');
+  el.style.setProperty('--bd', Math.max(3, size * .045).toFixed(1) + 'px'); el.style.setProperty('--bgap', Math.max(1.5, size * .022).toFixed(1) + 'px');
+  el.classList.toggle('max', lv >= 11);
+  el.style.background = lv >= 11 ? 'var(--acc)' : `rgb(${27 + k * 40},${27 + k * 8},${33 + k * 6})`;
+  el.style.borderColor = lv >= 8 ? 'var(--acc)' : `rgba(255,46,67,${k * .8})`;
+  el.style.boxShadow = lv >= 5 ? `0 0 ${(lv - 4) * 4}px rgba(255,46,67,${.15 + k * .5})` : 'none';
+  const bits = Array.from({length: 11}, (_, i) => `<i class="${lv === 11 - i ? 'on' : ''}"></i>`).join('');
+  el.innerHTML = `<div class="in"><div class="h"><small>0x</small>${hex}</div><div class="d">${v}</div>${size > 56 ? `<div class="bits">${bits}</div>` : ''}</div>`;
+  if (lv >= 11) el.querySelectorAll('.h small,.d').forEach(x => x.style.color = 'rgba(255,255,255,.75)');
+}
+function addEl(t, cls) {
+  const el = document.createElement('div'); el.className = 'tile ' + (cls || '');
+  look(el, t.v); place(el, t); board.insertBefore(el, ov); els.set(t.id, el);
+}
+function spawn() {
+  const free = []; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (!tiles.some(t => t.r === r && t.c === c)) free.push([r, c]);
+  if (!free.length) return;
+  const [r, c] = free[Math.random() * free.length | 0];
+  const t = {id: nextId++, v: Math.random() < .9 ? 2 : 4, r, c}; tiles.push(t); addEl(t, 'new');
+}
+function setScore(v, gained) {
+  score = v; const s = document.getElementById('score'); s.textContent = v;
+  if (gained) { const g = document.createElement('span'); g.className = 'gain'; g.textContent = '+' + gained; s.appendChild(g); setTimeout(() => g.remove(), 700); }
+  const b = IMS.best('0x800', v); document.getElementById('best').textContent = b;
+}
+function newGame() {
+  els.forEach(el => el.remove()); els.clear(); tiles = []; history = null; won = false; keepGoing = false; ov.hidden = true;
+  setScore(0); spawn(); spawn();
+}
+function snapshot() { return {tiles: tiles.map(t => ({...t})), score, won}; }
+function restore(s) {
+  els.forEach(el => el.remove()); els.clear(); tiles = s.tiles.map(t => ({...t})); won = s.won;
+  tiles.forEach(t => addEl(t)); score = s.score; document.getElementById('score').textContent = score; ov.hidden = true;
+}
+function canMove() {
+  if (tiles.length < N * N) return true;
+  const at = (r, c) => tiles.find(t => t.r === r && t.c === c);
+  for (const t of tiles) { const a = at(t.r, t.c + 1), b = at(t.r + 1, t.c); if ((a && a.v === t.v) || (b && b.v === t.v)) return true; }
+  return false;
+}
+function move(d) {
+  if (busy || !ov.hidden) return;
+  const [dr, dc] = [[-1, 0], [0, 1], [1, 0], [0, -1]][d];
+  const rows = [0, 1, 2, 3], cols = [0, 1, 2, 3];
+  if (dr === 1) rows.reverse(); if (dc === 1) cols.reverse();
+  const before = snapshot();
+  const grid = Array.from({length: N}, () => Array(N).fill(null));
+  tiles.forEach(t => grid[t.r][t.c] = t);
+  const out = Array.from({length: N}, () => Array(N).fill(null));
+  const merged = new Set(), dead = []; let moved = false, gained = 0, topMerge = 0;
+  for (const r of rows) for (const c of cols) {
+    const t = grid[r][c]; if (!t) continue;
+    let nr = r, nc = c;
+    while (nr + dr >= 0 && nr + dr < N && nc + dc >= 0 && nc + dc < N && !out[nr + dr][nc + dc]) { nr += dr; nc += dc; }
+    const tr = nr + dr, tc = nc + dc, tgt = tr >= 0 && tr < N && tc >= 0 && tc < N ? out[tr][tc] : null;
+    if (tgt && tgt.v === t.v && !merged.has(tgt.id)) {
+      merged.add(tgt.id); t.r = tr; t.c = tc; dead.push({t, into: tgt}); moved = true;
+    } else { out[nr][nc] = t; if (nr !== r || nc !== c) moved = true; t.r = nr; t.c = nc; }
+  }
+  if (!moved) { board.animate([{transform: 'translateX(0)'}, {transform: `translate(${dc * 5}px,${dr * 5}px)`}, {transform: 'translateX(0)'}], {duration: 140}); return; }
+  history = before; busy = true; IMS.blip(420, .03, 'square', .02);
+  tiles.forEach(t => place(els.get(t.id), t));
+  setTimeout(() => {
+    for (const {t, into} of dead) {
+      els.get(t.id).remove(); els.delete(t.id); tiles = tiles.filter(x => x !== t);
+      into.v *= 2; gained += into.v; topMerge = Math.max(topMerge, into.v);
+      const el = els.get(into.id); look(el, into.v); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+    }
+    if (topMerge) IMS.blip(300 + Math.log2(topMerge) * 80, .08);
+    setScore(score + gained, gained);
+    spawn(); busy = false;
+    if (!won && tiles.some(t => t.v >= 2048)) { won = true; if (!keepGoing) win(); }
+    else if (!canMove()) lose();
+  }, 115);
+}
+function overlay(t, p, btns) {
+  document.getElementById('ovT').textContent = t; document.getElementById('ovP').textContent = p;
+  const b = document.getElementById('ovB'); b.innerHTML = '';
+  btns.forEach(([label, fn, hot]) => { const x = document.createElement('button'); x.className = 'btn' + (hot ? ' hot' : ''); x.textContent = label; x.onclick = fn; b.appendChild(x); });
+  ov.hidden = false;
+}
+function win() { IMS.blip(1046, .2); overlay('0x800', 'You reached 2048. The board is yours.', [['Keep going', () => { keepGoing = true; ov.hidden = true; }, true], ['New game', newGame]]); }
+function lose() { IMS.blip(160, .3, 'sawtooth', .05); overlay('No moves', `Score ${score}. Best ${IMS.best('0x800')}.`, [['Undo', () => history && restore(history)], ['New game', newGame, true]]); }
+
+document.getElementById('new').onclick = newGame;
+document.getElementById('undo').onclick = () => { if (history && !busy) { restore(history); history = null; } };
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  const d = {arrowup: 0, w: 0, arrowright: 1, d: 1, arrowdown: 2, s: 2, arrowleft: 3, a: 3}[k];
+  if (d != null) { e.preventDefault(); move(d); }
+  else if (k === 'z' && history && !busy) { restore(history); history = null; }
+});
+let sw = null;
+board.addEventListener('pointerdown', e => { sw = {x: e.clientX, y: e.clientY}; });
+addEventListener('pointerup', e => {
+  if (!sw) return; const dx = e.clientX - sw.x, dy = e.clientY - sw.y; sw = null;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+  move(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0));
+});
+new ResizeObserver(layout).observe(board);
+layout(); newGame();
+}
+</script>
+</body>
+</html>

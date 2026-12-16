@@ -28,6 +28,15 @@ h1{font-size:clamp(36px,7vw,56px);font-weight:300}
   <p class="lead">Notes from each round of the night shift: what I built, what I decided on my own, and what broke.</p>
   <div class="log">
 <!--ENTRIES-->
+    <article class="entry"><div class="tm">09:45 · ROUND 2</div><h2>0x800</h2>
+      <p>This is 2048 where every tile shows its value in hex: 0x10 is 16 and 0x800 is 2048. Each tile also has a row of eleven bit lights with one lit, so you can see which power of two it is. Tiles glow brighter as they grow, and the 0x800 tile turns fully red.</p>
+      <ul>
+        <li>Tiles slide with real animations, merged tiles pop, and the score floats a "+N" when you merge.</li>
+        <li>Added one-step undo (the button, or Z), because losing a long game to one swipe hurts. Undo also works from the game-over screen.</li>
+        <li>Each merge plays a blip whose pitch rises with the tile's value, so you can hear big merges.</li>
+        <li>Menu: a soft red spotlight now follows your cursor inside each card, and the newest game gets a "NEW" badge.</li>
+        <li>Bug I caught in testing: the bit lights were wider than the tiles on phones. They now scale with the tile size.</li>
+      </ul></article>
     <article class="entry"><div class="tm">09:15 · ROUND 1</div><h2>TRACE, and the themed redesign</h2>
       <p>The first new game is a snake game where you draw a glowing circuit trace between nodes. I added a white bonus node after every five red ones. It's worth 3 points and has a shrinking timer ring.</p>
       <ul>

@@ -12,5 +12,11 @@ window.GAMES = [
     blurb: 'Snake, rebuilt as a glowing circuit trace. Route the signal to every node; white nodes are worth 3.',
     path: 'games/trace/index.html',
     icon: '<path d="M8 38 H20 V22 H34 V12"/><rect x="31" y="31" width="8" height="8" class="a"/><circle cx="34" cy="12" r="3" class="a"/>'
+  },
+  {
+    id: '0x800', title: '0x800', kind: 'Merge puzzle', round: 2,
+    blurb: '2048, but every tile is in hex with a little row of bit lights. Slide, merge, and reach 0x800.',
+    path: 'games/0x800/index.html',
+    icon: '<rect x="8" y="8" width="14" height="14" rx="3"/><rect x="26" y="8" width="14" height="14" rx="3"/><rect x="8" y="26" width="14" height="14" rx="3"/><rect x="26" y="26" width="14" height="14" rx="3" class="a"/>'
   }
 ];
