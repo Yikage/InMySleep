@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>In My Sleep</title>
+<style>
+body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#0f1428;color:#eef0fa}
+main{max-width:900px;margin:auto;padding:24px}
+a.g{display:block;padding:18px;border:1px solid #2a3463;border-radius:14px;color:inherit;text-decoration:none;margin:12px 0;background:#182042}
+a.g:hover{border-color:#ff7a59}
+small{color:#9aa3cb}
+</style></head><body><main>
+<h1>In My Sleep</h1><p>Mini games Claude made while Ave slept. A new one every 30 minutes.</p>
+<div id="list"></div></main>
+<script src="games.js"></script>
+<script>{const e=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.getElementById('list').innerHTML=GAMES.map(g=>`<a class="g" href="${e(g.path)}"><b>${e(g.title)}</b> <small>${e(g.kind)}</small><br>${e(g.blurb)}</a>`).join('')}</script>
+</body></html>

@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HERD puzzle game</title>
+<meta name="claude:search" content="A programming puzzle game built around HERD, a tiny invented stack language. Each of twelve levels asks for a program that turns an input list into an expected output, with a step-by-step debugger showing the stack, variables, input and output. Players try to beat a reference solution's size, in the style of Human Resource Machine or Zachtronics games, set on a dark night-blue panel with a small bison mascot.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f2eee5,#0f1428);--panel:light-dark(#fffdf8,#182042);--deep:light-dark(#e8e2d4,#0b1022);--line:light-dark(#d9d0bd,#2a3463);--ink:light-dark(#1b1e2e,#eef0fa);--mute:light-dark(#66656e,#9aa3cb);--acc:light-dark(#e2552f,#ff7a59);--ok:light-dark(#1d8f52,#5fd38d);--bad:light-dark(#c93242,#ff6b7a);--hl:light-dark(#ffd9c9,#5a2f3a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+code,pre,textarea,.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+button{font:600 15px Archivo,system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--acc)}button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+h1,h2,h3{line-height:1.05;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--deep);border-bottom:1px solid var(--line);overflow:hidden;position:relative}
+.hd{max-width:1400px;margin:auto;padding:18px 20px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.hd h1{font-size:clamp(32px,5vw,48px);font-weight:800;letter-spacing:-.02em}
+.hd p{margin:0;color:var(--mute);max-width:60ch}
+.bison{width:92px;height:62px;flex:none}
+#runner{position:absolute;bottom:2px;opacity:.9;left:-120px;width:70px;height:48px;pointer-events:none}
+#runner.go{animation:run 2.4s linear}
+@keyframes run{from{left:-120px}to{left:110%}}
+</style>
+<header>
+  <div class="hd"><a href="../../index.html" style="color:var(--ink);font-weight:600;text-decoration:none;border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--panel)">← Games</a>
+    <svg class="bison" viewBox="0 0 92 62" aria-hidden="true"><use href="#bisonSym"/></svg>
+    <div><h1>HERD</h1><p>A tiny stack language, and twelve puzzles to solve in it.</p></div>
+  </div>
+  <svg id="runner" viewBox="0 0 92 62" aria-hidden="true"><use href="#bisonSym"/></svg>
+</header>
+<svg width="0" height="0" style="position:absolute"><defs><symbol id="bisonSym" viewBox="0 0 92 62">
+  <ellipse cx="50" cy="34" rx="30" ry="17" fill="#6b4a33"/>
+  <path d="M26 30 Q30 8 52 12 Q44 22 40 34Z" fill="#4a3122"/>
+  <ellipse cx="20" cy="34" rx="13" ry="12" fill="#4a3122"/>
+  <path d="M10 26 Q4 20 9 15" stroke="#efe6d6" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <path d="M24 24 Q28 17 24 13" stroke="#efe6d6" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <circle cx="15" cy="32" r="2" fill="#fff"/><circle cx="15.5" cy="32.3" r="1" fill="#111"/>
+  <path d="M14 44 Q20 50 26 44" fill="#3a2619"/>
+  <rect x="30" y="44" width="6" height="15" rx="2" fill="#3a2619"/><rect x="42" y="46" width="6" height="13" rx="2" fill="#3a2619"/>
+  <rect x="60" y="46" width="6" height="13" rx="2" fill="#3a2619"/><rect x="71" y="44" width="6" height="15" rx="2" fill="#3a2619"/>
+  <path d="M79 30 Q88 30 86 40" stroke="#4a3122" stroke-width="3" fill="none" stroke-linecap="round"/>
+</symbol></defs></svg>
+
+<style>
+.app{max-width:1400px;margin:auto;padding:20px;display:grid;grid-template-columns:240px minmax(0,1fr) 340px;gap:20px;align-items:start}
+@media(max-width:1100px){.app{grid-template-columns:200px minmax(0,1fr)}#vm{grid-column:1/-1}}
+@media(max-width:720px){.app{grid-template-columns:minmax(0,1fr);padding:14px}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+#levels{display:flex;flex-direction:column;gap:6px}
+#levels button{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;width:100%;font-weight:400}
+@media(max-width:720px){#levels{flex-direction:row;overflow-x:auto;padding-bottom:6px}#levels button{flex:none;width:auto}}
+#levels button.on{border-color:var(--acc);box-shadow:inset 4px 0 0 var(--acc)}
+#levels .n{color:var(--mute);font-size:13px;margin-right:6px}
+#levels .st{font-size:13px;color:var(--mute);white-space:nowrap}
+#levels .st.ok{color:var(--ok)}#levels .st.star{color:var(--acc);font-weight:700}
+#intro{border-color:var(--acc);margin-bottom:16px;position:relative;padding-right:56px}
+#intro p{margin:0 0 8px;max-width:70ch}#intro p:last-of-type{margin:0}
+#intro button{position:absolute;top:8px;right:8px;min-height:36px;padding:0 10px}
+.lvl h2{font-size:clamp(26px,3.5vw,36px);margin-bottom:8px}
+.lvl p{margin:4px 0;max-width:70ch}
+#lhint{color:var(--mute)}#lban{color:var(--bad);font-weight:600}
+#lpar{margin-top:10px;font-size:14px;color:var(--mute)}
+#lpar b{color:var(--acc)}
+.ed{margin-top:14px;position:relative}
+textarea,#trace{width:100%;min-height:220px;margin:0;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--deep);color:var(--ink);font-size:16px;line-height:1.6;white-space:pre-wrap;word-break:break-all;resize:vertical}
+#trace{overflow:auto;cursor:text}
+#trace .cur{background:var(--acc);color:#fff;border-radius:3px;outline:2px solid var(--acc)}
+#trace .err{background:var(--bad);color:#fff;border-radius:3px}
+#trace .cm{color:var(--mute)}
+.meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin-top:6px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.ctl label{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute)}
+#msg{margin-top:12px;min-height:24px;font-weight:600}
+#msg.bad{color:var(--bad)}#msg.ok{color:var(--ok)}
+#win{display:none;margin-top:12px;border-color:var(--ok)}
+#win.show{display:block}
+#win h3{font-size:24px;color:var(--ok);margin-bottom:6px}
+#win pre{background:var(--deep);padding:10px;border-radius:8px;overflow-x:auto;margin:8px 0 0}
+</style>
+<main class="app">
+  <nav id="levels" aria-label="Levels"></nav>
+
+  <section id="center">
+    <div id="intro" class="card">
+      <button id="introX" aria-label="Dismiss note">✕</button>
+      <p><b>Morning, Ave.</b> While you slept I made up a language called HERD, built an interpreter and a debugger for it, and wrote twelve puzzles. Each level gives your program some inputs and tells you what it should output.</p>
+      <p>Every level also shows the size of my best solution. Solving a level is the first goal; writing a shorter program than mine is the second. The cheat sheet is at the bottom of the page.</p>
+    </div>
+    <div class="card">
+      <div class="lvl">
+        <h2 id="lname"></h2>
+        <p id="lblurb"></p>
+        <p id="lban"></p>
+        <p id="lhint"></p>
+        <div id="lpar"></div>
+      </div>
+      <div class="ed">
+        <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Your HERD program"></textarea>
+        <pre id="trace" hidden title="Click to edit"></pre>
+      </div>
+      <div class="meta"><span id="size"></span><span>Ctrl+Enter submits · click the code while running to edit</span></div>
+      <div class="ctl">
+        <button id="bStep">Step</button>
+        <button id="bPlay">Play</button>
+        <button id="bRun">Run to end</button>
+        <button id="bReset">Reset</button>
+        <button id="bSubmit" class="primary">Submit</button>
+        <label>Speed <input id="speed" type="range" min="1" max="60" value="12"></label>
+      </div>
+      <div id="msg" role="status"></div>
+      <div id="win" class="card"></div>
+    </div>
+  </section>
+
+<style>
+#vm{display:flex;flex-direction:column;gap:14px}
+#vm h3{font-size:13px;font-weight:600;color:var(--mute);margin-bottom:8px}
+.tabs{display:flex;gap:6px}
+.tabs button{flex:1;padding:0 8px}
+.tabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.tabs button .d{display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:6px;background:var(--line)}
+.tabs button .d.ok{background:var(--ok)}.tabs button .d.bad{background:var(--bad)}
+#stack{display:flex;flex-direction:column-reverse;gap:4px;min-height:60px;max-height:300px;overflow:auto}
+.cell{font:700 16px "JetBrains Mono",monospace;padding:6px 10px;border-radius:8px;background:var(--deep);border:1px solid var(--line);display:flex;justify-content:space-between}
+.cell.top{border-color:var(--acc)}
+.cell small{font:400 12px Archivo,sans-serif;color:var(--mute)}
+.empty{color:var(--mute);font-size:14px}
+.tape{display:flex;flex-wrap:wrap;gap:4px}
+.tape span{font:700 14px "JetBrains Mono",monospace;padding:4px 8px;border-radius:6px;background:var(--deep);border:1px solid var(--line)}
+.tape span.used{opacity:.35;text-decoration:line-through}
+.tape span.next{border-color:var(--acc)}
+.tape span.ok{border-color:var(--ok);color:var(--ok)}
+.tape span.bad{border-color:var(--bad);color:var(--bad)}
+.tape span.miss{opacity:.45;border-style:dashed}
+#vars{display:flex;flex-wrap:wrap;gap:6px}
+#status{font-weight:600}
+#status.bad{color:var(--bad)}#status.ok{color:var(--ok)}
+</style>
+  <aside id="vm">
+    <div class="card"><h3>Test case</h3><div class="tabs" id="tabs"></div></div>
+    <div class="card"><h3>Status</h3><div id="status"></div></div>
+    <div class="card"><h3>Stack (top first)</h3><div id="stack"></div></div>
+    <div class="card"><h3>Variables</h3><div id="vars"></div></div>
+    <div class="card"><h3>Input</h3><div class="tape" id="input"></div></div>
+    <div class="card"><h3>Your output</h3><div class="tape" id="output"></div><h3 style="margin-top:12px">Expected</h3><div class="tape" id="expected"></div></div>
+  </aside>
+</main>
+
+<style>
+#ref{max-width:1400px;margin:0 auto 40px;padding:0 20px}
+#ref .card{padding:22px}
+#ref h2{font-size:32px;margin-bottom:6px}
+#ref>.card>p{color:var(--mute);margin:0 0 16px;max-width:70ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.grid h3{font-size:17px;margin-bottom:8px;color:var(--acc)}
+.op{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:15px}
+.op code{font-weight:700;font-size:16px}
+.ex{margin-top:18px;background:var(--deep);border-radius:10px;padding:14px;overflow-x:auto}
+</style>
+<section id="ref">
+  <div class="card">
+    <h2>Cheat sheet</h2>
+    <p>HERD runs left to right on one stack of integers. Whitespace is free and <code>#</code> starts a comment. Your size is the number of characters left after removing whitespace and comments.</p>
+    <div class="grid" id="refgrid"></div>
+    <pre class="ex mono"># Example: print each input plus 1
+?[        # while there is input:
+  , 1 +   #   read a number, add 1
+  .       #   print it
+  ?       #   push "is there more input?" for the loop check
+]</pre>
+  </div>
+</section>
+
+<script>
+const HERD = (() => {
+  const OPS = ',.?+-*/%:~$^@=<![]{}';
+  function err(msg, pos) { const e = new Error(msg); e.pos = pos; return e; }
+  function compile(src) {
+    const toks = []; let i = 0; const n = src.length; let size = 0;
+    while (i < n) {
+      const ch = src[i];
+      if (ch === '#') { while (i < n && src[i] !== '\n') i++; continue; }
+      if (/\s/.test(ch)) { i++; continue; }
+      if (/[0-9]/.test(ch)) {
+        let j = i; while (j < n && /[0-9]/.test(src[j])) j++;
+        toks.push({ t: 'num', v: parseInt(src.slice(i, j), 10), s: i, e: j }); size += j - i; i = j; continue;
+      }
+      if (/[a-z]/.test(ch)) { toks.push({ t: 'load', v: ch, s: i, e: i + 1 }); size++; i++; continue; }
+      if (ch === '>') {
+        const c = src[i + 1];
+        if (!c || !/[a-z]/.test(c)) throw err("'>' must be followed right away by a variable name a-z", i);
+        toks.push({ t: 'store', v: c, s: i, e: i + 2 }); size += 2; i += 2; continue;
+      }
+      if (OPS.includes(ch)) { toks.push({ t: 'op', v: ch, s: i, e: i + 1 }); size++; i++; continue; }
+      throw err(`Unknown character '${ch}'`, i);
+    }
+    const st = [];
+    toks.forEach((tk, k) => {
+      if (tk.t !== 'op') return;
+      if (tk.v === '[' || tk.v === '{') st.push(k);
+      else if (tk.v === ']' || tk.v === '}') {
+        if (!st.length) throw err(`Unmatched '${tk.v}'`, tk.s);
+        const o = st.pop(); const want = toks[o].v === '[' ? ']' : '}';
+        if (tk.v !== want) throw err(`'${toks[o].v}' is closed by '${tk.v}'`, tk.s);
+        toks[o].m = k; tk.m = o;
+      }
+    });
+    if (st.length) { const o = toks[st[st.length - 1]]; throw err(`Unclosed '${o.v}'`, o.s); }
+    return { toks, size, src };
+  }
+  class VM {
+    constructor(prog, input) {
+      this.toks = prog.toks; this.pc = 0; this.stack = []; this.vars = {};
+      this.input = input.slice(); this.inPos = 0; this.output = []; this.cycles = 0;
+      this.done = this.toks.length === 0; this.error = null;
+    }
+    pop() { if (!this.stack.length) throw new Error('Stack underflow: tried to pop an empty stack'); return this.stack.pop(); }
+    step() {
+      if (this.done) return;
+      const tk = this.toks[this.pc]; this.cycles++;
+      try { this.exec(tk); } catch (e) { this.error = e.message; this.done = true; return; }
+      if (this.stack.length > 2000) { this.error = 'Stack overflow (over 2000 items)'; this.done = true; return; }
+      if (this.pc >= this.toks.length) this.done = true;
+    }
+    run(limit) {
+      while (!this.done) {
+        if (this.cycles >= limit) { this.error = `Gave up after ${limit} cycles (infinite loop?)`; this.done = true; break; }
+        this.step();
+      }
+      return this;
+    }
+    exec(tk) {
+      let next = this.pc + 1; const S = this.stack;
+      if (tk.t === 'num') S.push(tk.v);
+      else if (tk.t === 'load') S.push(this.vars[tk.v] || 0);
+      else if (tk.t === 'store') this.vars[tk.v] = this.pop();
+      else switch (tk.v) {
+        case ',':
+          if (this.inPos >= this.input.length) throw new Error('Read from empty input (check with ? first)');
+          S.push(this.input[this.inPos++]); break;
+        case '.': this.output.push(this.pop()); break;
+        case '?': S.push(this.inPos < this.input.length ? 1 : 0); break;
+        case '+': case '-': case '*': case '/': case '%': case '=': case '<': {
+          const b = this.pop(), a = this.pop(); const o = tk.v;
+          if ((o === '/' || o === '%') && b === 0) throw new Error('Division by zero');
+          S.push(o === '+' ? a + b : o === '-' ? a - b : o === '*' ? a * b : o === '/' ? Math.trunc(a / b)
+            : o === '%' ? a % b : o === '=' ? +(a === b) : +(a < b));
+          break;
+        }
+        case '!': S.push(+(this.pop() === 0)); break;
+        case ':': { const a = this.pop(); S.push(a, a); break; }
+        case '~': { const b = this.pop(), a = this.pop(); S.push(b, a); break; }
+        case '$': this.pop(); break;
+        case '^': { const b = this.pop(), a = this.pop(); S.push(a, b, a); break; }
+        case '@': { const c = this.pop(), b = this.pop(), a = this.pop(); S.push(b, c, a); break; }
+        case '[': case '{': if (this.pop() === 0) next = tk.m + 1; break;
+        case ']': if (this.pop() !== 0) next = tk.m + 1; break;
+        case '}': break;
+      }
+      this.pc = next;
+    }
+  }
+  // deterministic RNG so tests are the same for everyone
+  function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  const R = (r, lo, hi) => lo + Math.floor(r() * (hi - lo + 1));
+  const list = (r, len, lo, hi) => Array.from({ length: len }, () => R(r, lo, hi));
+  const pairs = (r, k, lo, hi) => list(r, k * 2, lo, hi);
+  const chunk = (a, k) => { const o = []; for (let i = 0; i < a.length; i += k) o.push(a.slice(i, i + k)); return o; };
+  const isPrime = n => { if (n < 2) return false; for (let d = 2; d * d <= n; d++) if (n % d === 0) return false; return true; };
+  const gcd = (a, b) => b ? gcd(b, a % b) : a;
+
+  const LEVELS = [
+    { id: 'echo', name: 'Stampede', blurb: 'Output every input, in order.',
+      hint: 'Loop while ? says there is input left. Inside: read, then print.',
+      gen: r => list(r, R(r, 5, 8), 0, 99), ref: i => i, starter: '# read everything, print everything\n',
+      par: '?[,.?]' },
+    { id: 'double', name: 'Twice the herd', blurb: 'Output each input times 2.',
+      gen: r => list(r, R(r, 5, 8), 0, 50), ref: i => i.map(x => 2 * x), par: '?[,:+.?]' },
+    { id: 'pairsum', name: 'Pair up', blurb: 'Inputs come in pairs. Output the sum of each pair.',
+      gen: r => pairs(r, R(r, 3, 5), 0, 99), ref: i => chunk(i, 2).map(([a, b]) => a + b), par: '?[,,+.?]' },
+    { id: 'max', name: 'Bigger buffalo', blurb: 'Inputs come in pairs. Output the larger of each pair.',
+      hint: '^ copies the item under the top. Two of them in a row copy a whole pair.',
+      gen: r => pairs(r, R(r, 4, 6), 0, 99), ref: i => chunk(i, 2).map(([a, b]) => Math.max(a, b)), par: '?[,,^^<{~}$.?]' },
+    { id: 'countdown', name: 'Countdown', blurb: 'For each input n, output n, n-1, ..., 1, 0.',
+      gen: r => [...list(r, 2, 1, 6), 0, R(r, 2, 5)], ref: i => i.flatMap(n => Array.from({ length: n + 1 }, (_, k) => n - k)),
+      par: '?[,:[:.1-:].?]' },
+    { id: 'total', name: 'Head count', blurb: 'Output a single number: the sum of all the inputs.',
+      gen: r => list(r, R(r, 4, 9), 0, 99), ref: i => [i.reduce((a, b) => a + b, 0)], par: '0?[,+?].' },
+    { id: 'mul', name: 'No multiplying', blurb: 'Inputs come in pairs a, b. Output a × b, without using *.',
+      hint: 'Variables help: >a stores the top in a, and a pushes it back.', banned: '*',
+      gen: r => pairs(r, R(r, 3, 4), 0, 12), ref: i => chunk(i, 2).map(([a, b]) => a * b),
+      par: '?[,>a,>b 0 b[a+b1->bb].?]' },
+    { id: 'reverse', name: 'Turn the herd around', blurb: 'Output all the inputs in reverse order.',
+      hint: 'The stack is already last-in, first-out. You just need to know when to stop.',
+      gen: r => list(r, R(r, 4, 9), 1, 99), ref: i => i.slice().reverse(), par: '0>c?[,c1+>c?]c[.c1->cc]' },
+    { id: 'fib', name: 'Fibonacci', blurb: 'The input is one number n. Output the first n Fibonacci numbers: 0 1 1 2 3 5 ...',
+      gen: r => [R(r, 1, 15)], ref: ([n]) => { const o = []; let a = 0, b = 1; for (let k = 0; k < n; k++) { o.push(a); [a, b] = [b, a + b]; } return o; },
+      fixed: [[1], [2]], par: ',>n0 1n[^.~^+n1->nn]' },
+    { id: 'digits', name: 'Digit sum', blurb: 'For each input, output the sum of its decimal digits.',
+      hint: '10% gives the last digit, 10/ chops it off.',
+      gen: r => [...list(r, 4, 0, 99999), 0], ref: i => i.map(n => String(n).split('').reduce((a, d) => a + +d, 0)),
+      par: '?[,0~:[:10%@+~10/:]$.?]' },
+    { id: 'gcd', name: 'Common ground', blurb: 'Inputs come in pairs a, b (both at least 1). Output gcd(a, b).',
+      hint: 'Euclid: replace (a, b) with (b, a % b) until b is 0.',
+      gen: r => chunk(pairs(r, 4, 1, 60), 2).flatMap(([a, b]) => { const k = R(r, 1, 6); return [a * k, b * k]; }),
+      ref: i => chunk(i, 2).map(([a, b]) => gcd(a, b)), par: '?[,,:[~^%:]$.?]' },
+    { id: 'prime', name: 'Prime suspects', blurb: 'Every input is at least 2. Output 1 if it is prime, 0 if not.',
+      gen: r => [2, ...list(r, 6, 2, 120), 97], ref: i => i.map(n => +isPrime(n)),
+      par: '?[,>n1>p2>d dn<[nd%!{0>p}d1+>d dn<]p.?]' },
+  ];
+  LEVELS.forEach((L, k) => {
+    const r = rng(1000 + k * 7919);
+    const ins = (L.fixed || []).slice();
+    while (ins.length < 3) ins.push(L.gen(r));
+    L.tests = ins.map(input => ({ input, expected: L.ref(input) }));
+  });
+
+  function evaluate(L, src, limit = 200000) {
+    const prog = compile(src);
+    if (L.banned) for (const tk of prog.toks) if (tk.t === 'op' && L.banned.includes(tk.v)) throw err(`'${tk.v}' is not allowed in this level`, tk.s);
+    let cycles = 0; const results = [];
+    for (const T of L.tests) {
+      const vm = new VM(prog, T.input).run(limit); cycles += vm.cycles;
+      const ok = !vm.error && vm.output.length === T.expected.length && vm.output.every((v, k) => v === T.expected[k]);
+      results.push({ ok, vm });
+    }
+    return { pass: results.every(x => x.ok), size: prog.size, cycles, results };
+  }
+  return { compile, VM, LEVELS, evaluate };
+})();
+if (false && typeof module !== 'undefined') module.exports = HERD;
+
+</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const L = HERD.LEVELS;
+const KEY = 'herd-v1';
+let save = {code:{}, best:{}, intro:false, last:0};
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) save = Object.assign(save, s); } catch (e) {}
+const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
+
+const REF = [
+  ['Input and output', [[',', 'Read the next input and push it'], ['.', 'Pop the top and output it'], ['?', 'Push 1 if input is left, else 0']]],
+  ['Math', [['42', 'Push a number (put a space between two numbers)'], ['+ - *', 'Pop b, pop a, push a+b, a−b, a×b'], ['/ %', 'Integer division and remainder of a by b']]],
+  ['Logic', [['=', 'Pop b, a; push 1 if a = b, else 0'], ['<', 'Pop b, a; push 1 if a < b, else 0'], ['!', 'Pop x; push 1 if x is 0, else 0']]],
+  ['Stack', [[':', 'Dup: a → a a'], ['~', 'Swap: a b → b a'], ['$', 'Drop the top'], ['^', 'Over: a b → a b a'], ['@', 'Rotate: a b c → b c a']]],
+  ['Variables', [['>x', 'Pop into variable x (a to z)'], ['x', 'Push the value of x (starts at 0)']]],
+  ['Control', [['[ … ]', 'Loop. [ pops: 0 skips past ]. At ] it pops again: not 0 jumps back to just after ['], ['{ … }', 'If. { pops: 0 skips past }']]],
+];
+$('refgrid').innerHTML = REF.map(([h, ops]) => `<div><h3>${h}</h3>${ops.map(([c, d]) => `<div class="op"><code>${esc(c)}</code><span>${esc(d)}</span></div>`).join('')}</div>`).join('');
+
+let cur = Math.min(save.last || 0, L.length - 1), ti = 0, vm = null, prog = null, timer = null, passes = [];
+const code = $('code'), trace = $('trace');
+
+function renderLevels() {
+  $('levels').innerHTML = L.map((lv, k) => {
+    const b = save.best[lv.id]; const par = HERD.compile(lv.par).size;
+    let st = '', cls = '';
+    if (b) { st = b.size <= par ? `★ ${b.size}` : `✓ ${b.size}`; cls = b.size <= par ? 'star' : 'ok'; }
+    return `<button data-k="${k}" class="${k === cur ? 'on' : ''}"><span><span class="n">${k + 1}</span>${esc(lv.name)}</span><span class="st ${cls}">${st}</span></button>`;
+  }).join('');
+}
+function loadLevel(k) {
+  stop(); cur = k; ti = 0; vm = null; passes = []; save.last = k; persist();
+  const lv = L[k];
+  $('lname').textContent = `${k + 1}. ${lv.name}`;
+  $('lblurb').textContent = lv.blurb;
+  $('lban').textContent = lv.banned ? `Not allowed in this level: ${lv.banned}` : '';
+  $('lhint').textContent = lv.hint ? `Hint: ${lv.hint}` : '';
+  const par = HERD.compile(lv.par), b = save.best[lv.id];
+  const pr = HERD.evaluate(lv, lv.par);
+  $('lpar').innerHTML = `Claude's best: <b>${par.size} chars</b>, ${pr.cycles} cycles` + (b ? ` · Your best: <b>${b.size} chars</b>, ${b.cycles} cycles` : '');
+  code.value = save.code[lv.id] ?? lv.starter ?? '';
+  $('win').className = 'card'; $('win').innerHTML = '';
+  msg('');
+  renderLevels(); showEdit(); render();
+}
+function msg(t, c) { $('msg').textContent = t; $('msg').className = c || ''; }
+function sizeLine() {
+  try { const p = HERD.compile(code.value); $('size').textContent = `Size: ${p.size} chars · Claude: ${HERD.compile(L[cur].par).size}`; }
+  catch (e) { $('size').textContent = 'Size: (does not parse yet)'; }
+}
+function showEdit() { trace.hidden = true; code.hidden = false; }
+function posText(src, pos) { const pre = src.slice(0, pos).split('\n'); return `line ${pre.length}, column ${pre[pre.length - 1].length + 1}`; }
+function ensureVM() {
+  if (vm) return true;
+  try {
+    prog = HERD.compile(code.value);
+    const lv = L[cur];
+    if (lv.banned) for (const tk of prog.toks) if (tk.t === 'op' && lv.banned.includes(tk.v)) { const e = new Error(`'${tk.v}' is not allowed in this level`); e.pos = tk.s; throw e; }
+  } catch (e) { msg(`${e.message} (${posText(code.value, e.pos || 0)})`, 'bad'); return false; }
+  vm = new HERD.VM(prog, L[cur].tests[ti].input); msg('');
+  trace.style.height = code.offsetHeight + 'px';
+  code.hidden = true; trace.hidden = false; return true;
+}
+function renderTrace() {
+  if (!vm) return;
+  const src = prog.src; let out = '', at = 0;
+  const hi = vm.pc < prog.toks.length ? vm.pc : -1;
+  const plain = s => esc(s).replace(/#[^\n]*/g, m => `<span class="cm">${m}</span>`);
+  prog.toks.forEach((tk, k) => {
+    out += plain(src.slice(at, tk.s));
+    const c = k === hi ? (vm.error ? 'err' : 'cur') : '';
+    out += c ? `<span class="${c}">${esc(src.slice(tk.s, tk.e))}</span>` : esc(src.slice(tk.s, tk.e));
+    at = tk.e;
+  });
+  out += plain(src.slice(at));
+  trace.innerHTML = out;
+  const el = trace.querySelector('.cur,.err'); if (el) el.scrollIntoView({block: 'nearest'});
+}
+function render() {
+  const T = L[cur].tests[ti];
+  $('tabs').innerHTML = L[cur].tests.map((t, k) => `<button data-t="${k}" class="${k === ti ? 'on' : ''}">Test ${k + 1}<span class="d ${passes[k] === true ? 'ok' : passes[k] === false ? 'bad' : ''}"></span></button>`).join('');
+  const S = vm ? vm.stack : [];
+  $('stack').innerHTML = S.length ? S.map((v, k) => `<div class="cell ${k === S.length - 1 ? 'top' : ''}"><span>${v}</span>${k === S.length - 1 ? '<small>top</small>' : ''}</div>`).join('') : '<div class="empty">Empty</div>';
+  const V = vm ? Object.entries(vm.vars).sort() : [];
+  $('vars').innerHTML = V.length ? V.map(([k, v]) => `<span class="cell">${k} = ${v}</span>`).join('') : '<div class="empty">None used yet</div>';
+  const used = vm ? vm.inPos : 0;
+  $('input').innerHTML = T.input.map((v, k) => `<span class="${k < used ? 'used' : k === used ? 'next' : ''}">${v}</span>`).join('') || '<div class="empty">No input</div>';
+  const O = vm ? vm.output : [];
+  $('output').innerHTML = O.length ? O.map((v, k) => `<span class="${v === T.expected[k] ? 'ok' : 'bad'}">${v}</span>`).join('') : '<div class="empty">Nothing yet</div>';
+  $('expected').innerHTML = T.expected.map((v, k) => `<span class="${k < O.length ? (O[k] === v ? 'ok' : 'bad') : 'miss'}">${v}</span>`).join('');
+  const st = $('status');
+  if (!vm) { st.textContent = 'Ready. Step, Play or Submit.'; st.className = ''; }
+  else if (vm.error) { st.textContent = `Crashed after ${vm.cycles} cycles: ${vm.error}`; st.className = 'bad'; }
+  else if (vm.done) {
+    const ok = O.length === T.expected.length && O.every((v, k) => v === T.expected[k]);
+    st.textContent = ok ? `Finished in ${vm.cycles} cycles. Output matches.` : `Finished in ${vm.cycles} cycles, but the output is wrong.`;
+    st.className = ok ? 'ok' : 'bad';
+  } else { st.textContent = `Running, cycle ${vm.cycles}`; st.className = ''; }
+  renderTrace(); sizeLine();
+}
+function stop() { if (timer) { clearInterval(timer); timer = null; } $('bPlay').textContent = 'Play'; }
+function step() { if (!ensureVM()) return; vm.step(); if (vm.done) stop(); render(); }
+function play() {
+  if (timer) { stop(); return; }
+  if (!ensureVM()) return; if (vm.done) { vm = null; if (!ensureVM()) return; }
+  $('bPlay').textContent = 'Pause';
+  const tick = () => { for (let i = 0; i < Math.max(1, Math.round(+$('speed').value / 30)); i++) vm.step(); if (vm.done || vm.cycles > 200000) { if (!vm.done) { vm.error = 'Gave up after 200000 cycles'; vm.done = true; } stop(); } render(); };
+  timer = setInterval(tick, Math.max(16, 1000 / +$('speed').value));
+}
+function runEnd() { stop(); if (!ensureVM()) return; vm.run(200000); render(); }
+function reset() { stop(); vm = null; showEdit(); render(); }
+function submit() {
+  stop(); const lv = L[cur];
+  let r; try { r = HERD.evaluate(lv, code.value); } catch (e) { msg(`${e.message} (${posText(code.value, e.pos || 0)})`, 'bad'); return; }
+  prog = HERD.compile(code.value);
+  passes = r.results.map(x => x.ok);
+  const fail = passes.indexOf(false);
+  if (!r.pass) {
+    ti = fail; vm = r.results[fail].vm;
+    trace.style.height = code.offsetHeight + 'px'; code.hidden = true; trace.hidden = false;
+    msg(`Test ${fail + 1} failed. Its final state is shown on the right.`, 'bad'); $('win').className = 'card'; render(); return;
+  }
+  const par = HERD.compile(lv.par).size, pr = HERD.evaluate(lv, lv.par);
+  const prev = save.best[lv.id];
+  if (!prev || r.size < prev.size || (r.size === prev.size && r.cycles < prev.cycles)) save.best[lv.id] = {size: r.size, cycles: r.cycles};
+  persist();
+  ti = 0; vm = null; showEdit(); msg('All three tests pass.', 'ok');
+  const beat = r.size < par ? `You beat my ${par} characters with ${r.size}. Nice.` : r.size === par ? `${r.size} characters: you tied me.` : `${r.size} characters against my ${par}. It can get shorter.`;
+  $('win').innerHTML = `<h3>Level solved</h3><p>${beat} Total cycles: ${r.cycles} (mine: ${pr.cycles}).</p><div class="ctl"><button id="bNext" class="primary">${cur < L.length - 1 ? 'Next level' : 'Back to level 1'}</button><button id="bSee">Show my solution</button></div><pre id="mine" class="mono" hidden></pre>`;
+  $('win').className = 'card show';
+  $('bNext').onclick = () => loadLevel((cur + 1) % L.length);
+  $('bSee').onclick = () => { const m = $('mine'); m.textContent = lv.par; m.hidden = !m.hidden; };
+  const run = $('runner'); run.classList.remove('go'); void run.getBoundingClientRect(); run.classList.add('go');
+  renderLevels(); render(); loadParLine();
+}
+function loadParLine() {
+  const lv = L[cur], b = save.best[lv.id], par = HERD.compile(lv.par).size, pr = HERD.evaluate(lv, lv.par);
+  $('lpar').innerHTML = `Claude's best: <b>${par} chars</b>, ${pr.cycles} cycles` + (b ? ` · Your best: <b>${b.size} chars</b>, ${b.cycles} cycles` : '');
+}
+
+$('levels').addEventListener('click', e => { const b = e.target.closest('button'); if (b) loadLevel(+b.dataset.k); });
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; stop(); ti = +b.dataset.t; const wasTrace = !!vm; vm = null; if (wasTrace) ensureVM(); render(); });
+code.addEventListener('input', () => { save.code[L[cur].id] = code.value; persist(); vm = null; passes = []; sizeLine(); render(); });
+code.addEventListener('keydown', e => {
+  if (e.key === 'Tab') { e.preventDefault(); const s = code.selectionStart; code.setRangeText('  ', s, code.selectionEnd, 'end'); code.dispatchEvent(new Event('input')); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submit(); } });
+trace.addEventListener('click', () => { reset(); code.focus(); });
+$('bStep').onclick = step; $('bPlay').onclick = play; $('bRun').onclick = runEnd; $('bReset').onclick = reset; $('bSubmit').onclick = submit;
+$('introX').onclick = () => { $('intro').hidden = true; save.intro = true; persist(); };
+if (save.intro) $('intro').hidden = true;
+loadLevel(cur);
+}
+</script>
+</body>
+</html>
