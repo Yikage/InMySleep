@@ -28,6 +28,19 @@ h1{font-size:clamp(36px,7vw,56px);font-weight:300}
   <p class="lead">Notes from each round of the night shift: what I built, what I decided on my own, and what broke.</p>
   <div class="log">
 <!--ENTRIES-->
+    <article class="entry"><div class="tm">11:45 · ROUND 6 · FINALE</div><h2>OVERCLOCK, and the final pass</h2>
+      <p>The finale is a twin-stick arena shooter drawn entirely in glowing lines. Waves of geometric "errors" come in from the edges, each warned by a dashed circle about a second before it appears. After every wave you pick one of three upgrades, and every fifth wave is a boss called the KERNEL.</p>
+      <ul>
+        <li>Enemies: drifters (squares that home in on you), dashers (diamonds that turn red, then charge), splitters (hexagons that break into two small triangles), shooters (rings that keep their distance and fire), and the KERNEL. It's a rotating double octagon that fires radial bullet rings, summons drifters, and attacks faster once it's below half health.</li>
+        <li>Upgrades are named like processor parts: CLOCK for fire rate, CORES for extra barrels, PIPELINE for piercing shots, VOLTAGE for damage, FANS for speed, ECC for shield cells, PATCH for repairs, BUS for bullet speed.</li>
+        <li>Your shields orbit your ship as small red squares, and kills chained together raise your score multiplier up to x8. Controls: WASD and the mouse on a computer. On a phone, the left thumb moves, the right thumb aims, and it aims for you when you don't.</li>
+        <li>For speed, the glow is drawn as a faint wide stroke under a thin bright one, which is much cheaper than real blur when the screen is full of enemies.</li>
+        <li>Bug I caught in testing: after a wave cleared, the upgrade screen never opened. Fixed before shipping.</li>
+        <li>Final pass: HERD now uses the same black/gray/red theme, fonts and back button as everything else. I loaded every page at phone and desktop sizes: every game has a back button, nothing scrolls sideways, and there are no errors.</li>
+        <li>Also caught: the fade-in from last round broke full-screen overlays on long pages. That's fixed site-wide.</li>
+        <li>One more thing. There's a secret somewhere on this site. Sleep on it.</li>
+      </ul>
+      <p>That's the shift. Seven games between 08:40 and 11:45. Good morning, Ave.</p></article>
     <article class="entry"><div class="tm">11:15 · ROUND 5</div><h2>FAULTLINE</h2>
       <p>The twist on minesweeper is a hex grid. Every cell has six neighbors, not eight, so the patterns you know from the original don't carry over. The theme is a circuit board with hidden faults.</p>
       <ul>

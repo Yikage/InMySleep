@@ -86,12 +86,26 @@ a.card:hover .play{transform:translateX(4px);color:var(--acc)}
 footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--line);display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;color:var(--dim);font-size:13px}
 footer a{color:var(--mute)}
 </style>
+<style>
+/* something sleepy */
+#sleep{position:relative;cursor:default}
+#sleep::after{content:"z";position:absolute;right:-.35em;top:-.1em;font-size:.28em;font-weight:400;color:var(--dim);opacity:0;transition:opacity .4s}
+#sleep:hover::after{opacity:.7;animation:zz 2.2s ease-in-out infinite}
+@keyframes zz{0%{transform:translate(0,0)}50%{transform:translate(4px,-8px)}100%{transform:translate(0,0)}}
+#sleep.nudge{animation:nudge .25s}
+@keyframes nudge{50%{transform:translateY(-3px) rotate(-1.5deg)}}
+#dream{position:fixed;inset:0;z-index:100;background:#050507;opacity:0;transition:opacity .8s;cursor:crosshair}
+#dream.on{opacity:1}
+#dream canvas{width:100%;height:100%;display:block}
+#dream .msg{position:absolute;left:0;right:0;bottom:max(24px,env(safe-area-inset-bottom));text-align:center;color:var(--mute);font-size:14px;pointer-events:none;padding:0 20px}
+#dream .btn{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px}
+</style>
 </head>
 <body>
 <main>
   <div class="top">
     <div>
-      <h1>In My <b>Sleep</b></h1>
+      <h1>In My <b id="sleep">Sleep</b></h1>
       <p class="sub">Mini games built one at a time on the night shift, every 30 minutes while Ave slept.</p>
       <div class="chip" id="chip"></div>
     </div>
@@ -163,6 +177,70 @@ addEventListener('keydown', e => {
 const mb = document.getElementById('mute');
 const sync = () => { const m = IMS.isMuted(); mb.textContent = m ? 'Sound off' : 'Sound on'; mb.setAttribute('aria-pressed', m); };
 mb.onclick = () => { IMS.setMuted(!IMS.isMuted()); sync(); IMS.blip(660); }; sync();
+}
+</script>
+<script>
+{
+// easter egg: tap "Sleep" five times, or type the Konami code
+const word = document.getElementById('sleep'); let taps = 0, tapT = 0;
+word.addEventListener('click', () => {
+  const now = Date.now(); taps = now - tapT < 900 ? taps + 1 : 1; tapT = now;
+  word.classList.remove('nudge'); void word.offsetWidth; word.classList.add('nudge');
+  IMS.blip(300 + taps * 90, .05);
+  if (taps >= 5) { taps = 0; dream(); }
+});
+const code = ['arrowup', 'arrowup', 'arrowdown', 'arrowdown', 'arrowleft', 'arrowright', 'arrowleft', 'arrowright', 'b', 'a']; let ci = 0;
+addEventListener('keydown', e => { const k = e.key.toLowerCase(); ci = k === code[ci] ? ci + 1 : (k === code[0] ? 1 : 0); if (ci === code.length) { ci = 0; dream(); } });
+
+function dream() {
+  if (document.getElementById('dream')) return;
+  const d = document.createElement('div'); d.id = 'dream';
+  d.innerHTML = '<canvas></canvas><button class="btn">Wake up</button><div class="msg">Shh. B1T is dreaming. Tap the sky to place stars; each new star links to the one before it.</div>';
+  document.body.appendChild(d); requestAnimationFrame(() => d.classList.add('on'));
+  const cv = d.querySelector('canvas'), g = cv.getContext('2d'); let W, H, dpr, run = true;
+  const fit = () => { dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; };
+  fit(); addEventListener('resize', fit);
+  const bg = Array.from({length: 90}, () => ({x: Math.random(), y: Math.random() * .75, r: Math.random() * 1.2 + .3, p: Math.random() * 6}));
+  const mine = [], zs = []; let zt = 0;
+  const notes = [523, 587, 659, 784, 880, 1047, 1175];
+  cv.addEventListener('pointerdown', e => {
+    if (e.clientY > H * .78) return;
+    mine.push({x: e.clientX, y: e.clientY, t: 0, link: mine.length && !e.shiftKey});
+    IMS.blip(notes[Math.min(notes.length - 1, Math.floor((1 - e.clientY / (H * .78)) * notes.length))], .5, 'sine', .05);
+  });
+  const close = () => { run = false; d.classList.remove('on'); setTimeout(() => d.remove(), 800); removeEventListener('keydown', esc); };
+  const esc = e => { if (e.key === 'Escape') close(); };
+  addEventListener('keydown', esc); d.querySelector('.btn').onclick = close;
+  try { localStorage.setItem('ims-dreamt', '1'); } catch (e) {}
+  let last = performance.now();
+  (function frame(now) {
+    if (!run) return; const dt = Math.min(.05, (now - last) / 1000); last = now;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#050507'; g.fillRect(0, 0, W, H);
+    for (const s of bg) { g.globalAlpha = .25 + .35 * Math.sin(now / 900 + s.p); g.fillStyle = '#fff'; g.fillRect(s.x * W, s.y * H, s.r, s.r); }
+    g.globalAlpha = 1;
+    // constellation lines
+    g.strokeStyle = 'rgba(255,46,67,.55)'; g.lineWidth = 1; g.shadowColor = '#ff2e43'; g.shadowBlur = 8;
+    g.beginPath(); mine.forEach((s, i) => { if (s.link && i) { g.moveTo(mine[i - 1].x, mine[i - 1].y); g.lineTo(s.x, s.y); } }); g.stroke();
+    for (const s of mine) { s.t += dt; const r = 2.2 + Math.max(0, 6 - s.t * 18); g.fillStyle = '#fff'; g.shadowColor = '#fff'; g.shadowBlur = 12; g.beginPath(); g.arc(s.x, s.y, r, 0, 6.283); g.fill(); }
+    g.shadowBlur = 0;
+    // the moon, as in RUNTIME
+    g.strokeStyle = '#ff2e43'; g.globalAlpha = .5; g.lineWidth = 1.5; g.shadowColor = '#ff2e43'; g.shadowBlur = 18; g.beginPath(); g.arc(W * .78, H * .2, Math.min(W, H) * .07, 0, 6.283); g.stroke(); g.shadowBlur = 0; g.globalAlpha = 1;
+    // ground line and B1T asleep on it
+    const gy = H * .8, bx = W / 2, breath = Math.sin(now / 900) * 1.5;
+    g.strokeStyle = '#ff2e43'; g.globalAlpha = .7; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, gy); g.lineTo(W, gy); g.stroke(); g.globalAlpha = 1;
+    g.fillStyle = '#c9c9d0'; g.beginPath(); g.roundRect ? g.roundRect(bx - 24, gy - 22 - breath, 48, 22 + breath, 8) : g.rect(bx - 24, gy - 22, 48, 22); g.fill();
+    g.fillStyle = '#a6a6ae'; g.fillRect(bx - 24, gy - 8, 48, 8);
+    g.fillStyle = '#16161b'; g.fillRect(bx - 18, gy - 18 - breath, 30, 8);
+    g.strokeStyle = '#ff2e43'; g.lineWidth = 2; g.beginPath(); g.moveTo(bx + 2, gy - 14 - breath); g.lineTo(bx + 9, gy - 14 - breath); g.stroke();
+    g.strokeStyle = '#8b8b96'; g.lineWidth = 2; g.beginPath(); g.moveTo(bx - 18, gy - 22 - breath); g.quadraticCurveTo(bx - 30, gy - 30, bx - 34, gy - 20); g.stroke();
+    g.fillStyle = '#5a1a22'; g.beginPath(); g.arc(bx - 34, gy - 19, 2.5, 0, 6.283); g.fill();
+    // drifting z's
+    zt -= dt; if (zt <= 0) { zs.push({x: bx + 18, y: gy - 30, t: 0, s: 10 + Math.random() * 6}); zt = 1.4; }
+    for (const z of zs) { z.t += dt; g.globalAlpha = Math.max(0, 1 - z.t / 3); g.fillStyle = '#8b8b96'; g.font = `600 ${z.s + z.t * 4}px "IBM Plex Mono",monospace`; g.fillText('z', z.x + z.t * 14 + Math.sin(z.t * 2) * 6, z.y - z.t * 26); }
+    g.globalAlpha = 1; while (zs.length && zs[0].t > 3) zs.shift();
+    requestAnimationFrame(frame);
+  })(last);
+}
 }
 </script>
 </body>

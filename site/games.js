@@ -36,5 +36,11 @@ window.GAMES = [
     blurb: 'Minesweeper on a hex grid. Every cell has six neighbors, which changes all the patterns you know. Find the faults on the board.',
     path: 'games/faultline/index.html',
     icon: '<path d="M24 6 L39 15 L39 33 L24 42 L9 33 L9 15 Z"/><path d="M24 17 L30 21 L30 28 L24 32 L18 28 L18 21 Z" class="a"/>'
+  },
+  {
+    id: 'overclock', title: 'OVERCLOCK', kind: 'Arena shooter · finale', round: 6,
+    blurb: 'Twin-stick waves of geometric errors. Pick an upgrade after every wave and take down the KERNEL every fifth. The big one.',
+    path: 'games/overclock/index.html', best: 'overclock',
+    icon: '<path d="M24 6 L36.7 11.3 L42 24 L36.7 36.7 L24 42 L11.3 36.7 L6 24 L11.3 11.3 Z" class="a"/><path d="M30 24 L19 30 L21.5 24 L19 18 Z"/>'
   }
 ];

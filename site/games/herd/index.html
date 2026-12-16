@@ -6,16 +6,17 @@
 <title>HERD puzzle game</title>
 <meta name="claude:search" content="A programming puzzle game built around HERD, a tiny invented stack language. Each of twelve levels asks for a program that turns an input list into an expected output, with a step-by-step debugger showing the stack, variables, input and output. Players try to beat a reference solution's size, in the style of Human Resource Machine or Zachtronics games, set on a dark night-blue panel with a small bison mascot.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../common/theme.css">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f2eee5,#0f1428);--panel:light-dark(#fffdf8,#182042);--deep:light-dark(#e8e2d4,#0b1022);--line:light-dark(#d9d0bd,#2a3463);--ink:light-dark(#1b1e2e,#eef0fa);--mute:light-dark(#66656e,#9aa3cb);--acc:light-dark(#e2552f,#ff7a59);--ok:light-dark(#1d8f52,#5fd38d);--bad:light-dark(#c93242,#ff6b7a);--hl:light-dark(#ffd9c9,#5a2f3a)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;--bg:#09090b;--panel:#141418;--deep:#0f0f12;--line:#26262e;--ink:#ececf0;--mute:#8b8b96;--acc:#ff2e43;--ok:#e8e8ec;--bad:#ff6b7a;--hl:#3a1218}
+
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
-code,pre,textarea,.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
-button{font:600 15px Archivo,system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+code,pre,textarea,.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+button{font:600 15px "IBM Plex Sans",system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
 button:hover{border-color:var(--acc)}button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-button.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+button.primary{background:var(--acc-soft,rgba(255,46,67,.16));border-color:var(--acc);color:#fff;box-shadow:0 0 6px rgba(255,46,67,.6),0 0 18px rgba(255,46,67,.3)}
 h1,h2,h3{line-height:1.05;margin:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -23,8 +24,8 @@ h1,h2,h3{line-height:1.05;margin:0}
 <body>
 
 <style>
-header{background:var(--deep);border-bottom:1px solid var(--line);overflow:hidden;position:relative}
-.hd{max-width:1400px;margin:auto;padding:18px 20px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+header{background:var(--deep);border-bottom:1px solid var(--acc);box-shadow:0 1px 14px rgba(255,46,67,.25);overflow:hidden;position:relative}
+.hd{max-width:1400px;margin:auto;padding:68px 20px 18px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
 .hd h1{font-size:clamp(32px,5vw,48px);font-weight:800;letter-spacing:-.02em}
 .hd p{margin:0;color:var(--mute);max-width:60ch}
 .bison{width:92px;height:62px;flex:none}
@@ -32,8 +33,9 @@ header{background:var(--deep);border-bottom:1px solid var(--line);overflow:hidde
 #runner.go{animation:run 2.4s linear}
 @keyframes run{from{left:-120px}to{left:110%}}
 </style>
+<a class="btn back" href="../../index.html" data-freq="440">← Games</a>
 <header>
-  <div class="hd"><a href="../../index.html" style="color:var(--ink);font-weight:600;text-decoration:none;border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--panel)">← Games</a>
+  <div class="hd">
     <svg class="bison" viewBox="0 0 92 62" aria-hidden="true"><use href="#bisonSym"/></svg>
     <div><h1>HERD</h1><p>A tiny stack language, and twelve puzzles to solve in it.</p></div>
   </div>
@@ -132,12 +134,12 @@ textarea,#trace{width:100%;min-height:220px;margin:0;padding:14px;border-radius:
 .tabs button .d{display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:6px;background:var(--line)}
 .tabs button .d.ok{background:var(--ok)}.tabs button .d.bad{background:var(--bad)}
 #stack{display:flex;flex-direction:column-reverse;gap:4px;min-height:60px;max-height:300px;overflow:auto}
-.cell{font:700 16px "JetBrains Mono",monospace;padding:6px 10px;border-radius:8px;background:var(--deep);border:1px solid var(--line);display:flex;justify-content:space-between}
+.cell{font:700 16px "IBM Plex Mono",monospace;padding:6px 10px;border-radius:8px;background:var(--deep);border:1px solid var(--line);display:flex;justify-content:space-between}
 .cell.top{border-color:var(--acc)}
-.cell small{font:400 12px Archivo,sans-serif;color:var(--mute)}
+.cell small{font:400 12px "IBM Plex Sans",sans-serif;color:var(--mute)}
 .empty{color:var(--mute);font-size:14px}
 .tape{display:flex;flex-wrap:wrap;gap:4px}
-.tape span{font:700 14px "JetBrains Mono",monospace;padding:4px 8px;border-radius:6px;background:var(--deep);border:1px solid var(--line)}
+.tape span{font:700 14px "IBM Plex Mono",monospace;padding:4px 8px;border-radius:6px;background:var(--deep);border:1px solid var(--line)}
 .tape span.used{opacity:.35;text-decoration:line-through}
 .tape span.next{border-color:var(--acc)}
 .tape span.ok{border-color:var(--ok);color:var(--ok)}
@@ -342,6 +344,7 @@ const HERD = (() => {
 if (false && typeof module !== 'undefined') module.exports = HERD;
 
 </script>
+<script src="../../common/ui.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
