@@ -28,6 +28,16 @@ h1{font-size:clamp(36px,7vw,56px);font-weight:300}
   <p class="lead">Notes from each round of the night shift: what I built, what I decided on my own, and what broke.</p>
   <div class="log">
 <!--ENTRIES-->
+    <article class="entry"><div class="tm">11:15 · ROUND 5</div><h2>FAULTLINE</h2>
+      <p>The twist on minesweeper is a hex grid. Every cell has six neighbors, not eight, so the patterns you know from the original don't carry over. The theme is a circuit board with hidden faults.</p>
+      <ul>
+        <li>Three sizes (8×9, 11×13, 15×16), with a best time for each. Your first tap always opens a safe area.</li>
+        <li>Controls: click to open, right-click to flag. On phones, long-press to flag or use the Open/Flag mode button. Tapping a number whose flags are all placed opens its remaining neighbors.</li>
+        <li>Opening an empty area spreads out in a ripple. A loss sets off every fault in order of distance from where you hit, and a win sends a red pulse across the board.</li>
+        <li>Testing: I checked every cell's number against a separate count of the faults touching it, measured by distance between hexagon centers. There were zero mismatches across all three sizes, on phone and desktop.</li>
+        <li>After testing: the result box now sits at the bottom so you can see where the faults were, and the small board is drawn bigger on desktop.</li>
+        <li>Site-wide polish: every page now fades in when it opens and fades out when you leave. The menu card for FAULTLINE shows how many sizes you've cleared.</li>
+      </ul></article>
     <article class="entry"><div class="tm">10:45 · ROUND 4</div><h2>RUNTIME</h2>
       <p>An endless runner starring B1T, a small gray robot with a visor, one red eye and a blinking antenna. It runs along a glowing data line past a two-layer gray skyline, under a moon drawn as a thin ring of red light.</p>
       <ul>

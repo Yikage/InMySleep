@@ -124,6 +124,7 @@ const byRound = {}; GAMES.forEach(g => byRound[g.round] = g);
 function bestOf(g) {
   try {
     if (g.id === 'herd') { const s = JSON.parse(localStorage.getItem('herd-v1') || '{}'); const n = Object.keys(s.best || {}).length; return n ? ` · <b class="bst">${n}/12 solved</b>` : ''; }
+    if (g.id === 'faultline') { const v = ['s', 'm', 'l'].map(k => +localStorage.getItem('ims-fault-best-' + k)).filter(Boolean); return v.length ? ` · <b class="bst">${v.length}/3 sizes cleared</b>` : ''; }
     const v = g.best && +localStorage.getItem('ims-best-' + g.best); return v ? ` · <b class="bst">best ${v}</b>` : '';
   } catch (e) { return ''; }
 }

@@ -30,5 +30,11 @@ window.GAMES = [
     blurb: 'Help B1T, a small robot with one red eye, escape the server room. Jump the firewalls, slide under drones, grab bits.',
     path: 'games/runtime/index.html', best: 'runtime',
     icon: '<rect x="14" y="12" width="20" height="20" rx="4"/><circle cx="28" cy="21" r="2.5" class="a"/><path d="M18 32 L16 40 M30 32 L32 40"/><path d="M4 41 H44" class="a"/>'
+  },
+  {
+    id: 'faultline', title: 'FAULTLINE', kind: 'Logic', round: 5,
+    blurb: 'Minesweeper on a hex grid. Every cell has six neighbors, which changes all the patterns you know. Find the faults on the board.',
+    path: 'games/faultline/index.html',
+    icon: '<path d="M24 6 L39 15 L39 33 L24 42 L9 33 L9 15 Z"/><path d="M24 17 L30 21 L30 28 L24 32 L18 28 L18 21 Z" class="a"/>'
   }
 ];

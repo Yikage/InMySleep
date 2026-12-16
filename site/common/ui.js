@@ -20,9 +20,11 @@
     if (!b || b.disabled) return;
     blip(b.dataset.freq ? +b.dataset.freq : 660);
     if (b.tagName === 'A' && b.href && !e.metaKey && !e.ctrlKey && b.target !== '_blank') {
-      e.preventDefault(); setTimeout(() => { location.href = b.href; }, 90);
+      e.preventDefault(); document.body.classList.add('leaving'); setTimeout(() => { location.href = b.href; }, 120);
     }
   });
+  // coming back via the browser's back button can restore a faded page from cache
+  addEventListener('pageshow', () => document.body && document.body.classList.remove('leaving'));
   window.IMS = { blip, setMuted, isMuted: () => muted,
     best(key, v) { try { const k = 'ims-best-' + key; const o = +(localStorage.getItem(k) || 0); if (v != null && v > o) { localStorage.setItem(k, v); return v; } return o; } catch (e) { return v || 0; } } };
 })();
