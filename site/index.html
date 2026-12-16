@@ -67,6 +67,11 @@ a.card:hover svg *{animation:redraw .9s cubic-bezier(.6,0,.2,1)}
 .meta{margin-top:auto;display:flex;justify-content:space-between;font:12px "IBM Plex Mono",monospace;color:var(--dim)}
 .meta .play{color:var(--ink);transition:transform .25s}
 a.card:hover .play{transform:translateX(4px);color:var(--acc)}
+.stop[data-go]{cursor:pointer}.stop[data-go]:hover .dot{transform:scale(1.15)}.stop[data-go]:focus-visible{outline:none}.stop[data-go]:focus-visible .dot{outline:2px solid var(--acc);outline-offset:4px}
+.card.flash{animation:flash 1.1s ease-out}
+@keyframes flash{0%,30%{border-color:var(--acc);box-shadow:var(--acc-glow)}}
+.meta .bst{color:var(--mute);font-weight:600}
+@media(max-width:600px){.card.locked{min-height:96px}}
 .card.locked{border-style:dashed;background:transparent;align-items:center;justify-content:center;text-align:center;color:var(--dim)}
 .card.locked .lk{font:600 13px "IBM Plex Mono",monospace;color:var(--mute)}
 .card.locked .bar{width:60%;height:2px;background:var(--line);border-radius:2px;overflow:hidden}
@@ -109,18 +114,24 @@ footer a{color:var(--mute)}
 {
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const byRound = {}; GAMES.forEach(g => byRound[g.round] = g);
+function bestOf(g) {
+  try {
+    if (g.id === 'herd') { const s = JSON.parse(localStorage.getItem('herd-v1') || '{}'); const n = Object.keys(s.best || {}).length; return n ? ` · <b class="bst">${n}/12 solved</b>` : ''; }
+    const v = g.best && +localStorage.getItem('ims-best-' + g.best); return v ? ` · <b class="bst">best ${v}</b>` : '';
+  } catch (e) { return ''; }
+}
 const latest = Math.max(...GAMES.map(g => g.round));
 const tl = document.getElementById('tl');
 tl.insertAdjacentHTML('beforeend', SCHEDULE.map((t, i) => {
   const g = byRound[i];
-  return `<div class="stop ${g ? 'on' : ''} ${i === latest ? 'now' : ''}"><div class="dot"></div><div class="tm">${t}</div><div class="nm">${g ? esc(g.title) : 'soon'}</div></div>`;
+  return `<div class="stop ${g ? 'on' : ''} ${i === latest ? 'now' : ''}" ${g ? `data-go="${esc(g.id)}" role="button" tabindex="0" aria-label="Show ${esc(g.title)}"` : ''}><div class="dot"></div><div class="tm">${t}</div><div class="nm">${g ? esc(g.title) : 'soon'}</div></div>`;
 }).join(''));
 requestAnimationFrame(() => requestAnimationFrame(() => { document.getElementById('fill').style.width = `calc(${latest} * 100% / 7)`; }));
 
-const cards = GAMES.map((g, i) => `<a class="card" href="${esc(g.path)}" style="animation-delay:${.1 + i * .07}s" data-freq="${700 + i * 40}">
+const cards = GAMES.map((g, i) => `<a class="card" id="g-${esc(g.id)}" href="${esc(g.path)}" style="animation-delay:${.1 + i * .07}s" data-freq="${700 + i * 40}">
   <svg viewBox="0 0 48 48" aria-hidden="true">${g.icon}</svg>
   <div class="kind">${esc(g.kind)}${g.round === latest ? '<span class="new">NEW</span>' : ''}</div><h3>${esc(g.title)}</h3><p>${esc(g.blurb)}</p>
-  <div class="meta"><span>${SCHEDULE[g.round]}</span><span class="play">Play →</span></div></a>`);
+  <div class="meta"><span>${SCHEDULE[g.round]}${bestOf(g)}</span><span class="play">Play →</span></div></a>`);
 for (let r = latest + 1; r < SCHEDULE.length; r++) cards.push(`<div class="card locked" style="animation-delay:${.1 + r * .07}s"><div class="lk">ARRIVES ${SCHEDULE[r]}</div><div class="bar"><i></i></div></div>`);
 document.getElementById('grid').innerHTML = cards.join('');
 document.querySelectorAll('a.card').forEach(a => {
@@ -128,6 +139,13 @@ document.querySelectorAll('a.card').forEach(a => {
   a.addEventListener('pointermove', e => { const r = a.getBoundingClientRect(); a.style.setProperty('--mx', (e.clientX - r.left) + 'px'); a.style.setProperty('--my', (e.clientY - r.top) + 'px'); });
 });
 
+tl.addEventListener('click', e => focusCard(e.target.closest('[data-go]')));
+tl.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); focusCard(e.target.closest('[data-go]')); } });
+function focusCard(stop) {
+  if (!stop) return; const c = document.getElementById('g-' + stop.dataset.go); if (!c) return;
+  IMS.blip(780, .04); c.scrollIntoView({behavior: 'smooth', block: 'center'});
+  c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash');
+}
 const mb = document.getElementById('mute');
 const sync = () => { const m = IMS.isMuted(); mb.textContent = m ? 'Sound off' : 'Sound on'; mb.setAttribute('aria-pressed', m); };
 mb.onclick = () => { IMS.setMuted(!IMS.isMuted()); sync(); IMS.blip(660); }; sync();

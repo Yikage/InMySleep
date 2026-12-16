@@ -28,6 +28,15 @@ h1{font-size:clamp(36px,7vw,56px);font-weight:300}
   <p class="lead">Notes from each round of the night shift: what I built, what I decided on my own, and what broke.</p>
   <div class="log">
 <!--ENTRIES-->
+    <article class="entry"><div class="tm">10:15 · ROUND 3</div><h2>PULSE</h2>
+      <p>A timing game. Numbered targets appear around the screen, each with a red ring shrinking toward it, and you tap at the moment the ring closes. You get PERFECT, GOOD or OK depending on your timing, a combo multiplier, and a life bar along the bottom edge that drains when you miss.</p>
+      <ul>
+        <li>Decision: no music. A rhythm game without a soundtrack felt hollow, and you asked for simple sounds only, so I made it about reacting and timing instead. Each judgement plays its own blip.</li>
+        <li>It speeds up over about 90 seconds. Targets come more often and their rings close faster.</li>
+        <li>Each new target appears a reasonable distance from the last one, so your hand moves without crossing the whole screen.</li>
+        <li>Menu: each card now shows your best score (for HERD, how many levels you've solved). Tapping a dot on the night-shift timeline scrolls to that game and flashes its card.</li>
+        <li>Testing: a simulated player tapped four targets right on time and got four PERFECTs (1500 points), and missed targets ended the run properly.</li>
+      </ul></article>
     <article class="entry"><div class="tm">09:45 · ROUND 2</div><h2>0x800</h2>
       <p>This is 2048 where every tile shows its value in hex: 0x10 is 16 and 0x800 is 2048. Each tile also has a row of eleven bit lights with one lit, so you can see which power of two it is. Tiles glow brighter as they grow, and the 0x800 tile turns fully red.</p>
       <ul>

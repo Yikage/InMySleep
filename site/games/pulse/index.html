@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>PULSE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../common/theme.css">
+<style>
+html,body{height:100%;overflow:hidden}
+body{touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
+.hud{position:fixed;top:max(14px,env(safe-area-inset-top));right:14px;left:140px;display:flex;justify-content:flex-end;gap:18px;pointer-events:none;font:11px "IBM Plex Mono",monospace;color:var(--mute);text-align:right}
+.hud b{display:block;font:600 22px "IBM Plex Mono",monospace;color:var(--ink)}
+#combo b{color:var(--acc);text-shadow:var(--acc-glow)}
+.life{position:fixed;left:0;right:0;bottom:0;height:3px;background:#1d1d23}
+.life i{display:block;height:100%;width:100%;background:var(--acc);box-shadow:var(--acc-glow);transition:width .25s}
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(9,9,11,.7);backdrop-filter:blur(3px);z-index:20;padding:20px}
+.ov[hidden]{display:none}
+.box{background:var(--panel);border:1px solid var(--line2);border-radius:18px;padding:26px;max-width:380px;width:100%;text-align:center;animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{transform:scale(.92);opacity:0}}
+.box h1{font:600 42px "IBM Plex Mono",monospace;letter-spacing:.04em}
+.box h1 span{color:var(--acc);text-shadow:var(--acc-glow)}
+.box p{color:var(--mute);margin:10px 0 18px}
+.demo{width:120px;height:120px;margin:4px auto 10px;position:relative}
+.demo i{position:absolute;inset:38px;border-radius:50%;border:2px solid var(--ink)}
+.demo s{position:absolute;inset:38px;border-radius:50%;border:2px solid var(--acc);box-shadow:var(--acc-glow);animation:close 1.4s cubic-bezier(.4,0,1,1) infinite}
+@keyframes close{from{transform:scale(2.6);opacity:.2}90%{opacity:1}to{transform:scale(1);opacity:1}}
+.res{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0 18px;text-align:left}
+.res div{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font:11px "IBM Plex Mono",monospace;color:var(--mute)}
+.res b{display:block;font:600 20px "IBM Plex Mono",monospace;color:var(--ink)}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<a class="btn back" href="../../index.html" data-freq="440">← Games</a>
+<div class="hud"><div id="combo">COMBO<b id="cb">0</b></div><div>SCORE<b id="sc">0</b></div><div>BEST<b id="bs">0</b></div></div>
+<div class="life"><i id="life"></i></div>
+<div class="ov" id="ov"><div class="box" id="box">
+  <h1>PUL<span>S</span>E</h1>
+  <div class="demo"><i></i><s></s></div>
+  <p>Tap each target the moment its red ring closes onto it. The closer your timing, the more points. Misses drain the bar at the bottom.</p>
+  <button class="btn hot" id="go">Start</button>
+</div></div>
+<script src="../../common/ui.js"></script>
+<script>
+{
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+const ACC = getComputedStyle(document.documentElement).getPropertyValue('--acc').trim() || '#ff2e43';
+let W, H, dpr, R;
+function fit() { dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); R = Math.max(26, Math.min(44, Math.min(W, H) * .07)); }
+addEventListener('resize', fit); fit();
+document.getElementById('bs').textContent = IMS.best('pulse');
+
+const J = [{name: 'PERFECT', win: 55, pts: 300, life: 3, f: 1320}, {name: 'GOOD', win: 115, pts: 100, life: 1, f: 990}, {name: 'OK', win: 180, pts: 50, life: 0, f: 740}];
+let state = 'menu', T = 0, targets = [], fx = [], next = 0, n = 0, score = 0, combo = 0, maxCombo = 0, life = 100, stats, lastSpot = null;
+
+function level() { const k = Math.min(1, T / 90000); return {gap: 900 - 520 * k, appr: 1300 - 600 * k}; }
+function spot() {
+  const pad = R * 2.2, top = 80;
+  for (let tries = 0; tries < 40; tries++) {
+    let x = pad + Math.random() * (W - pad * 2), y = top + pad + Math.random() * (H - top - pad * 2);
+    if (lastSpot) { const d = Math.hypot(x - lastSpot.x, y - lastSpot.y); if (d < R * 3 || d > Math.min(W, H) * .55) continue; }
+    if (targets.some(t => Math.hypot(t.x - x, t.y - y) < R * 2.4)) continue;
+    return lastSpot = {x, y};
+  }
+  return lastSpot = {x: W / 2, y: H / 2};
+}
+function start() {
+  state = 'play'; T = 0; targets = []; fx = []; next = 600; n = 0; score = 0; combo = 0; maxCombo = 0; life = 100; lastSpot = null;
+  stats = {perfect: 0, good: 0, ok: 0, miss: 0}; hud(); document.getElementById('ov').hidden = true; last = performance.now();
+}
+function hud() {
+  document.getElementById('sc').textContent = score; document.getElementById('cb').textContent = combo;
+  document.getElementById('life').style.width = Math.max(0, life) + '%';
+}
+function text(x, y, s, col) { fx.push({k: 'txt', x, y, s, col, t: 0}); }
+function judge(t, dt) {
+  const a = Math.abs(dt); const j = J.find(j => a <= j.win);
+  t.done = true;
+  if (!j) return miss(t, dt < 0 ? 'EARLY' : 'MISS');
+  combo++; maxCombo = Math.max(maxCombo, combo); stats[j.name.toLowerCase()]++;
+  score += Math.round(j.pts * (1 + Math.min(combo, 50) / 10)); life = Math.min(100, life + j.life);
+  fx.push({k: 'ring', x: t.x, y: t.y, t: 0, col: j.name === 'PERFECT' ? '#fff' : ACC});
+  text(t.x, t.y - R - 10, j.name, j.name === 'PERFECT' ? '#fff' : ACC);
+  IMS.blip(j.f, .06, 'sine', .07); hud();
+}
+function miss(t, label) {
+  t.done = true; combo = 0; stats.miss++; life -= 15;
+  text(t.x, t.y - R - 10, label || 'MISS', '#7a7a84'); fx.push({k: 'x', x: t.x, y: t.y, t: 0});
+  IMS.blip(150, .12, 'triangle', .06); hud();
+  if (life <= 0) over();
+}
+function over() {
+  state = 'over'; const best = Math.max(IMS.best('pulse'), score); IMS.best('pulse', score); document.getElementById('bs').textContent = best;
+  const hits = stats.perfect + stats.good + stats.ok, tot = hits + stats.miss;
+  const acc = tot ? Math.round((stats.perfect * 100 + stats.good * 66 + stats.ok * 33) / tot) : 0;
+  setTimeout(() => {
+    document.getElementById('box').innerHTML = `<h1>${score >= best && score > 0 ? 'NEW BEST' : 'FLATLINE'}</h1>
+      <div class="res"><div>SCORE<b>${score}</b></div><div>ACCURACY<b>${acc}%</b></div><div>MAX COMBO<b>${maxCombo}</b></div><div>PERFECT<b>${stats.perfect}</b></div></div>
+      <button class="btn hot" id="go">Play again</button>`;
+    document.getElementById('go').onclick = start; document.getElementById('ov').hidden = false;
+  }, 700);
+}
+document.getElementById('go').onclick = start;
+cv.addEventListener('pointerdown', e => {
+  if (state !== 'play') return;
+  const x = e.clientX, y = e.clientY;
+  const hit = targets.filter(t => !t.done && Math.hypot(t.x - x, t.y - y) <= R * 1.25).sort((a, b) => a.due - b.due)[0];
+  if (hit) judge(hit, T - hit.due);
+  else fx.push({k: 'tap', x, y, t: 0});
+});
+addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && state !== 'play') { e.preventDefault(); start(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') { life = 0; over(); } });
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(40, now - last); last = now;
+  if (state === 'play') {
+    T += dt; const L = level();
+    if (T >= next) { const p = spot(); targets.push({x: p.x, y: p.y, due: T + L.appr, appr: L.appr, n: n++ % 9 + 1}); next = T + L.gap * (.75 + Math.random() * .5); }
+    for (const t of targets) if (!t.done && T - t.due > J[2].win) miss(t);
+  }
+  targets = targets.filter(t => !t.done);
+  draw(dt, now); requestAnimationFrame(frame);
+}
+function draw(dt, now) {
+  g.fillStyle = '#09090b'; g.fillRect(0, 0, W, H);
+  // faint grid and a slow scan line
+  g.strokeStyle = 'rgba(255,255,255,.035)'; g.lineWidth = 1; const s = 48;
+  g.beginPath(); for (let x = (W / 2) % s; x < W; x += s) { g.moveTo(x, 0); g.lineTo(x, H); } for (let y = (H / 2) % s; y < H; y += s) { g.moveTo(0, y); g.lineTo(W, y); } g.stroke();
+  const sy = (now / 14) % (H + 200) - 100; const gr = g.createLinearGradient(0, sy - 80, 0, sy); gr.addColorStop(0, 'rgba(255,46,67,0)'); gr.addColorStop(1, 'rgba(255,46,67,.05)'); g.fillStyle = gr; g.fillRect(0, sy - 80, W, 80);
+  // targets, oldest on top
+  const list = targets.slice().sort((a, b) => b.due - a.due);
+  for (const t of list) {
+    const p = Math.max(0, 1 - (t.due - T) / t.appr), a = Math.min(1, p * 3);
+    g.globalAlpha = a;
+    g.fillStyle = '#141418'; g.beginPath(); g.arc(t.x, t.y, R, 0, 6.283); g.fill();
+    g.strokeStyle = '#d8d8de'; g.lineWidth = 2; g.shadowBlur = 0; g.stroke();
+    g.fillStyle = '#ececf0'; g.font = `600 ${R * .7}px "IBM Plex Mono",monospace`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t.n, t.x, t.y + 1);
+    const rr = R + (R * 2.2) * (1 - Math.min(1, p));
+    g.strokeStyle = ACC; g.lineWidth = 2.5; g.shadowColor = ACC; g.shadowBlur = 14 * p;
+    g.beginPath(); g.arc(t.x, t.y, Math.max(R, rr), 0, 6.283); g.stroke(); g.shadowBlur = 0;
+  }
+  g.globalAlpha = 1;
+  // effects
+  fx = fx.filter(f => (f.t += dt) < 600);
+  for (const f of fx) {
+    const k = f.t / 600;
+    if (f.k === 'ring') { g.strokeStyle = f.col; g.shadowColor = f.col; g.shadowBlur = 16; g.lineWidth = 3 * (1 - k); g.globalAlpha = 1 - k; g.beginPath(); g.arc(f.x, f.y, R * (1 + k * 1.2), 0, 6.283); g.stroke(); g.shadowBlur = 0; }
+    else if (f.k === 'txt') { g.globalAlpha = 1 - k; g.fillStyle = f.col; g.font = `600 14px "IBM Plex Mono",monospace`; g.textAlign = 'center'; g.fillText(f.s, f.x, f.y - k * 24); }
+    else if (f.k === 'x') { g.globalAlpha = 1 - k; g.strokeStyle = '#6a6a74'; g.lineWidth = 2; const d = R * .5; g.beginPath(); g.moveTo(f.x - d, f.y - d); g.lineTo(f.x + d, f.y + d); g.moveTo(f.x + d, f.y - d); g.lineTo(f.x - d, f.y + d); g.stroke(); }
+    else if (f.k === 'tap') { g.globalAlpha = (1 - k) * .5; g.strokeStyle = '#8b8b96'; g.lineWidth = 1; g.beginPath(); g.arc(f.x, f.y, 6 + k * 14, 0, 6.283); g.stroke(); }
+  }
+  g.globalAlpha = 1;
+}
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
