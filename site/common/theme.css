@@ -1,0 +1,26 @@
+/* In My Sleep: shared theme. Black / gray, with one emissive accent. See THEME.md */
+:root{
+  --bg:#09090b; --bg2:#0f0f12; --panel:#141418; --panel2:#1b1b21; --line:#26262e; --line2:#34343e;
+  --ink:#ececf0; --mute:#8b8b96; --dim:#5a5a64;
+  --acc:#ff2e43; --acc-soft:rgba(255,46,67,.16); --acc-glow:0 0 6px rgba(255,46,67,.9),0 0 22px rgba(255,46,67,.45);
+  --ok:#e8e8ec; --r:12px;
+  color-scheme:dark;
+}
+/* a page can switch accent: <html data-accent="blue"> */
+:root[data-accent=blue]{--acc:#2f8cff;--acc-soft:rgba(47,140,255,.16);--acc-glow:0 0 6px rgba(47,140,255,.9),0 0 22px rgba(47,140,255,.45)}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.mono,code,pre{font-family:"IBM Plex Mono",ui-monospace,monospace}
+h1,h2,h3{margin:0;line-height:1.05;font-weight:600;letter-spacing:-.01em}
+a{color:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:10px;
+  border:1px solid var(--line2);background:var(--panel);color:var(--ink);font:600 15px "IBM Plex Sans",system-ui,sans-serif;
+  cursor:pointer;text-decoration:none;transition:border-color .2s,box-shadow .2s,transform .08s;user-select:none;-webkit-user-select:none}
+.btn:hover{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc-soft),0 0 18px var(--acc-soft)}
+.btn:active{transform:translateY(1px)}
+.btn.hot{border-color:var(--acc);box-shadow:var(--acc-glow);background:var(--acc-soft)}
+.btn:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.back{position:fixed;top:max(12px,env(safe-area-inset-top));left:12px;z-index:50;min-height:40px;padding:0 14px;background:rgba(20,20,24,.85);backdrop-filter:blur(6px)}
+.glowline{height:1px;background:var(--acc);box-shadow:var(--acc-glow)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

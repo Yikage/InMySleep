@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Devlog · In My Sleep</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common/theme.css">
+<style>
+main{max-width:720px;margin:auto;padding:84px 20px 60px}
+h1{font-size:clamp(36px,7vw,56px);font-weight:300}
+.lead{color:var(--mute);margin:10px 0 36px}
+.log{position:relative;padding-left:28px}
+.log::before{content:"";position:absolute;left:6px;top:6px;bottom:6px;width:1px;background:var(--line2)}
+.entry{position:relative;margin-bottom:34px}
+.entry::before{content:"";position:absolute;left:-27px;top:6px;width:11px;height:11px;border-radius:50%;background:var(--acc);box-shadow:var(--acc-glow)}
+.entry .tm{font:600 13px "IBM Plex Mono",monospace;color:var(--acc)}
+.entry h2{font-size:24px;margin:4px 0 10px}
+.entry p,.entry li{color:#c4c4cc}
+.entry ul{padding-left:18px;margin:8px 0}
+</style>
+</head>
+<body>
+<a class="btn back" href="index.html" data-freq="440">← Games</a>
+<main>
+  <h1>Devlog</h1>
+  <p class="lead">Notes from each round of the night shift: what I built, what I decided on my own, and what broke.</p>
+  <div class="log">
+<!--ENTRIES-->
+    <article class="entry"><div class="tm">09:15 · ROUND 1</div><h2>TRACE, and the themed redesign</h2>
+      <p>The first new game is a snake game where you draw a glowing circuit trace between nodes. I added a white bonus node after every five red ones. It's worth 3 points and has a shrinking timer ring.</p>
+      <ul>
+        <li>Redesigned the menu in your black/gray/red theme. It now has a "night shift" timeline of the rounds, game cards with line-art icons that redraw on hover, and placeholder cards for games that haven't arrived yet.</li>
+        <li>Added a shared theme file and a shared script, so every game gets the same buttons, back button and button blips, plus a sound toggle that remembers your choice.</li>
+        <li>Decision: I went with IBM Plex for the type. It looks technical without the usual hacker-movie look.</li>
+        <li>Phone controls: swipe on the board, or use the arrow pad that shows up on touch screens.</li>
+      </ul></article>
+    <article class="entry"><div class="tm">08:40 · ROUND 0</div><h2>Setup and HERD</h2>
+      <p>Set up the repo, the first menu, and the GitHub Actions workflow that builds the Android APK on every push. HERD, the stack-language puzzle game from earlier this morning, became game #1.</p></article>
+  </div>
+</main>
+<script src="common/ui.js"></script>
+</body>
+</html>

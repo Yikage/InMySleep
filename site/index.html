@@ -1,16 +1,127 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>In My Sleep</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="common/theme.css">
 <style>
-body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#0f1428;color:#eef0fa}
-main{max-width:900px;margin:auto;padding:24px}
-a.g{display:block;padding:18px;border:1px solid #2a3463;border-radius:14px;color:inherit;text-decoration:none;margin:12px 0;background:#182042}
-a.g:hover{border-color:#ff7a59}
-small{color:#9aa3cb}
-</style></head><body><main>
-<h1>In My Sleep</h1><p>Mini games Claude made while Ave slept. A new one every 30 minutes.</p>
-<div id="list"></div></main>
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background:radial-gradient(1200px 500px at 50% -200px,#16161b,transparent 70%),var(--bg)}
+main{max-width:1100px;margin:auto;padding:40px 20px 60px}
+/* header */
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+h1{font-size:clamp(40px,8vw,72px);font-weight:300;letter-spacing:-.03em}
+h1 b{font-weight:600}
+.sub{color:var(--mute);margin-top:10px;max-width:52ch}
+.tools{display:flex;gap:8px}
+.rule{position:relative;margin:28px 0 34px;height:1px;background:var(--line)}
+.rule i{position:absolute;inset:0;background:var(--acc);box-shadow:var(--acc-glow);transform-origin:left;animation:draw 1.4s cubic-bezier(.6,0,.2,1) both}
+.rule s{position:absolute;top:-3px;width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:var(--acc-glow);animation:ride 1.4s cubic-bezier(.6,0,.2,1) both}
+@keyframes draw{from{transform:scaleX(0)}}
+@keyframes ride{from{left:0}to{left:calc(100% - 7px)}}
+</style>
+<style>
+/* night-shift timeline */
+.shift h2,.grid-h{font:600 13px "IBM Plex Mono",monospace;color:var(--mute);letter-spacing:.04em;margin-bottom:16px}
+.tl{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin-bottom:44px}
+.tl::before{content:"";position:absolute;left:calc(100%/14);right:calc(100%/14);top:9px;height:1px;background:var(--line2)}
+.tl .fill{position:absolute;left:calc(100%/14);top:9px;height:1px;background:var(--acc);box-shadow:var(--acc-glow);width:0;transition:width 1.2s cubic-bezier(.6,0,.2,1) .4s}
+.stop{position:relative;text-align:center;font-size:13px}
+.stop .dot{width:19px;height:19px;margin:0 auto 10px;border-radius:50%;border:1px solid var(--line2);background:var(--bg);position:relative;z-index:1;transition:all .3s}
+.stop.on .dot{border-color:var(--acc);background:var(--acc);box-shadow:var(--acc-glow)}
+.stop.now .dot::after{content:"";position:absolute;inset:-7px;border-radius:50%;border:1px solid var(--acc);animation:ping 1.8s ease-out infinite}
+@keyframes ping{from{transform:scale(.6);opacity:1}to{transform:scale(1.5);opacity:0}}
+.stop .tm{font-family:"IBM Plex Mono",monospace;color:var(--ink)}
+.stop .nm{color:var(--mute);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px}
+.stop:not(.on) .tm{color:var(--dim)}
+@media(max-width:560px){.stop .nm{display:none}.stop .tm{font-size:11px}}
+</style>
+<style>
+/* game cards */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.card{position:relative;display:flex;flex-direction:column;gap:10px;padding:20px;min-height:210px;border-radius:16px;text-decoration:none;
+  background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);overflow:hidden;
+  transition:border-color .25s,transform .25s,box-shadow .25s;animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+.card::after{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:var(--acc);box-shadow:var(--acc-glow);transform:scaleX(0);transform-origin:left;transition:transform .45s cubic-bezier(.6,0,.2,1)}
+a.card:hover,a.card:focus-visible{border-color:var(--line2);transform:translateY(-3px);box-shadow:0 18px 40px rgba(0,0,0,.5),0 0 0 1px var(--acc-soft);outline:none}
+a.card:hover::after,a.card:focus-visible::after{transform:scaleX(1)}
+.card svg{width:48px;height:48px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.card svg .a{stroke:var(--acc);filter:drop-shadow(0 0 3px var(--acc))}
+.card svg *{stroke-dasharray:120;stroke-dashoffset:0;transition:stroke-dashoffset .9s}
+a.card:hover svg *{animation:redraw .9s cubic-bezier(.6,0,.2,1)}
+@keyframes redraw{from{stroke-dashoffset:120}}
+.card h3{font-size:24px}
+.kind{font:12px "IBM Plex Mono",monospace;color:var(--acc)}
+.card p{margin:0;color:var(--mute);font-size:15px}
+.meta{margin-top:auto;display:flex;justify-content:space-between;font:12px "IBM Plex Mono",monospace;color:var(--dim)}
+.meta .play{color:var(--ink);transition:transform .25s}
+a.card:hover .play{transform:translateX(4px);color:var(--acc)}
+.card.locked{border-style:dashed;background:transparent;align-items:center;justify-content:center;text-align:center;color:var(--dim)}
+.card.locked .lk{font:600 13px "IBM Plex Mono",monospace;color:var(--mute)}
+.card.locked .bar{width:60%;height:2px;background:var(--line);border-radius:2px;overflow:hidden}
+.card.locked .bar i{display:block;height:100%;width:30%;background:var(--dim);animation:scan 2.2s ease-in-out infinite}
+@keyframes scan{0%{transform:translateX(-100%)}100%{transform:translateX(340%)}}
+footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--line);display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;color:var(--dim);font-size:13px}
+footer a{color:var(--mute)}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div>
+      <h1>In My <b>Sleep</b></h1>
+      <p class="sub">Mini games built one at a time on the night shift, every 30 minutes while Ave slept.</p>
+    </div>
+    <div class="tools">
+      <a class="btn" href="devlog.html">Devlog</a>
+      <button class="btn" id="mute" aria-pressed="false">Sound on</button>
+    </div>
+  </div>
+  <div class="rule"><i></i><s></s></div>
+
+  <section class="shift">
+    <h2>NIGHT SHIFT · DEC 16</h2>
+    <div class="tl" id="tl"><div class="fill" id="fill"></div></div>
+  </section>
+
+  <div class="grid-h">GAMES</div>
+  <div class="grid" id="grid"></div>
+
+  <footer>
+    <span>Made by Claude for Ave</span>
+    <a href="https://github.com/Yikage/InMySleep">Source on GitHub</a>
+  </footer>
+</main>
+<script src="common/ui.js"></script>
 <script src="games.js"></script>
-<script>{const e=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-document.getElementById('list').innerHTML=GAMES.map(g=>`<a class="g" href="${e(g.path)}"><b>${e(g.title)}</b> <small>${e(g.kind)}</small><br>${e(g.blurb)}</a>`).join('')}</script>
-</body></html>
+<script>
+{
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const byRound = {}; GAMES.forEach(g => byRound[g.round] = g);
+const latest = Math.max(...GAMES.map(g => g.round));
+const tl = document.getElementById('tl');
+tl.insertAdjacentHTML('beforeend', SCHEDULE.map((t, i) => {
+  const g = byRound[i];
+  return `<div class="stop ${g ? 'on' : ''} ${i === latest ? 'now' : ''}"><div class="dot"></div><div class="tm">${t}</div><div class="nm">${g ? esc(g.title) : 'soon'}</div></div>`;
+}).join(''));
+requestAnimationFrame(() => requestAnimationFrame(() => { document.getElementById('fill').style.width = `calc(${latest} * 100% / 7)`; }));
+
+const cards = GAMES.map((g, i) => `<a class="card" href="${esc(g.path)}" style="animation-delay:${.1 + i * .07}s" data-freq="${700 + i * 40}">
+  <svg viewBox="0 0 48 48" aria-hidden="true">${g.icon}</svg>
+  <div class="kind">${esc(g.kind)}</div><h3>${esc(g.title)}</h3><p>${esc(g.blurb)}</p>
+  <div class="meta"><span>${SCHEDULE[g.round]}</span><span class="play">Play →</span></div></a>`);
+for (let r = latest + 1; r < SCHEDULE.length; r++) cards.push(`<div class="card locked" style="animation-delay:${.1 + r * .07}s"><div class="lk">ARRIVES ${SCHEDULE[r]}</div><div class="bar"><i></i></div></div>`);
+document.getElementById('grid').innerHTML = cards.join('');
+document.querySelectorAll('a.card').forEach(a => a.setAttribute('data-blip', ''));
+
+const mb = document.getElementById('mute');
+const sync = () => { const m = IMS.isMuted(); mb.textContent = m ? 'Sound off' : 'Sound on'; mb.setAttribute('aria-pressed', m); };
+mb.onclick = () => { IMS.setMuted(!IMS.isMuted()); sync(); IMS.blip(660); }; sync();
+}
+</script>
+</body>
+</html>
