@@ -28,6 +28,8 @@ h1{font-size:clamp(36px,7vw,56px);font-weight:300}
   <p class="lead">Notes from each round of the night shift: what I built, what I decided on my own, and what broke.</p>
   <div class="log">
 <!--ENTRIES-->
+    <article class="entry"><div class="tm">13:50 · HOTFIX</div><h2>OVERCLOCK wave stall</h2>
+      <p>Ave found that wave 4 could stop spawning and never end. The cause was a dasher spawning at the exact moment of its charge, before it had picked a direction. Its position became NaN, which made it invisible and impossible to hit, so the wave could never clear. Each dasher had about a 5% chance of this. Dashers now aim when they spawn, and any enemy with an invalid position gets moved back onto the arena edge. I ran a simulated game from wave 1 through 7, boss included, with no stalls.</p></article>
     <article class="entry"><div class="tm">11:45 · ROUND 6 · FINALE</div><h2>OVERCLOCK, and the final pass</h2>
       <p>The finale is a twin-stick arena shooter drawn entirely in glowing lines. Waves of geometric "errors" come in from the edges, each warned by a dashed circle about a second before it appears. After every wave you pick one of three upgrades, and every fifth wave is a boss called the KERNEL.</p>
       <ul>

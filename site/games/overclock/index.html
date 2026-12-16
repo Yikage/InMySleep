@@ -99,7 +99,7 @@ function pickType() {
 }
 function spawnFoe(type, x, y) {
   const T = TYPES[type], hpScale = 1 + Math.floor((wave - 1) / 5) * .5;
-  foes.push({type, x, y, vx: 0, vy: 0, r: T.r, hp: Math.ceil(T.hp * hpScale), spd: T.spd * (1 + wave * .025), pts: T.pts, rot: rnd(0, TAU), t: rnd(0, 2), hit: 0});
+  foes.push({type, x, y, vx: 0, vy: 0, r: T.r, hp: Math.ceil(T.hp * hpScale), spd: T.spd * (1 + wave * .025), pts: T.pts, rot: rnd(0, TAU), t: rnd(0, 2), hit: 0, aim: Math.atan2(P.y - y, P.x - x)});
 }
 function queueSpawn() {
   // telegraph a spawn on the arena edge, away from the player
@@ -236,6 +236,8 @@ function update(dt) {
     f.x += f.vx * dt; f.y += f.vy * dt;
     f.x = Math.max(f.r, Math.min(VW - f.r, f.x)); f.y = Math.max(f.r, Math.min(VH - f.r, f.y));
   }
+  // safety net: an enemy with an invalid position would be invisible and unkillable, and would stall the wave
+  for (const f of foes) if (!Number.isFinite(f.x) || !Number.isFinite(f.y)) { f.x = rnd(30, VW - 30); f.y = 30; f.vx = f.vy = 0; f.aim = Math.atan2(P.y - f.y, P.x - f.x); }
   // separation so foes don't stack
   for (let i = 0; i < foes.length; i++) for (let j = i + 1; j < foes.length; j++) {
     const a = foes[i], b = foes[j]; if (a.dead || b.dead || a.type === 'boss' || b.type === 'boss') continue;
