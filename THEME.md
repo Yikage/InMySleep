@@ -8,3 +8,7 @@
 - The UI must be simple to use: big clear buttons, obvious back button, short labels.
 - Sound: only simple button sounds (short WebAudio blips, oscillator + gain envelope). No music or complex sound design.
 - Animations: smooth and subtle (hover glow, line-draw reveals, card entrance), off under prefers-reduced-motion.
+
+## Creative freedom (also from Ave)
+
+The above is a guide, not a cage. Claude may bend or change the theme for a game or a detail when it would look better. Be creative with the design. Simplicity of use and "not cringe" still win.
