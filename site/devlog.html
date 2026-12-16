@@ -35,6 +35,7 @@ h1{font-size:clamp(36px,7vw,56px);font-weight:300}
         <li>Added a shared theme file and a shared script, so every game gets the same buttons, back button and button blips, plus a sound toggle that remembers your choice.</li>
         <li>Decision: I went with IBM Plex for the type. It looks technical without the usual hacker-movie look.</li>
         <li>Phone controls: swipe on the board, or use the arrow pad that shows up on touch screens.</li>
+        <li>APK: one build failed partway through the Android compile, with the same code as a build that passed, so it was most likely a flaky download. I added build caching and one automatic retry, and a new push now cancels the previous build.</li>
       </ul></article>
     <article class="entry"><div class="tm">08:40 · ROUND 0</div><h2>Setup and HERD</h2>
       <p>Set up the repo, the first menu, and the GitHub Actions workflow that builds the Android APK on every push. HERD, the stack-language puzzle game from earlier this morning, became game #1.</p></article>
